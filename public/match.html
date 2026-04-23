@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050305">
+<title>LVIP</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-0: #050305;
+  --text: #f5f1e8;
+  --text-dim: #a8a099;
+  --text-mute: #6b6660;
+  --gold: #d4af6a;
+  --gold-soft: #e8c580;
+  --gold-deep: #b8903f;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body {
+  background:
+    radial-gradient(ellipse at top, rgba(212,175,106,0.15), transparent 50%),
+    radial-gradient(ellipse at bottom, rgba(212,175,106,0.08), transparent 60%),
+    var(--bg-0);
+}
+
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 28px;
+  padding-top: calc(40px + env(safe-area-inset-top));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  position: relative;
+}
+
+.subtitle {
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  margin-bottom: 24px;
+  font-weight: 600;
+  animation: fadeIn 0.8s ease-out;
+}
+
+.ring-wrap {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin-bottom: 32px;
+}
+.ring-bg {
+  position: absolute; inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.04);
+}
+.ring-glow {
+  position: absolute; inset: -20px;
+  background: radial-gradient(circle, rgba(212,175,106,0.2), transparent 60%);
+  opacity: 0;
+  animation: glowIn 1.5s ease-out 1s forwards;
+}
+@keyframes glowIn { to { opacity: 1; } }
+
+svg.ring {
+  position: absolute; inset: 0;
+  transform: rotate(-90deg);
+}
+svg.ring circle {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+svg.ring .track { stroke: rgba(255,255,255,0.05); }
+svg.ring .progress {
+  stroke: url(#goldGrad);
+  stroke-dasharray: 691.15;
+  stroke-dashoffset: 691.15;
+  transition: stroke-dashoffset 2.5s cubic-bezier(.4,.2,.2,1);
+  filter: drop-shadow(0 0 8px rgba(212,175,106,0.4));
+}
+
+.ring-content {
+  position: absolute; inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.percent {
+  font-family: 'Playfair Display', serif;
+  font-weight: 500;
+  font-size: 72px;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.percent-label {
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  line-height: 1.35;
+  text-align: center;
+  max-width: 300px;
+  margin-bottom: 10px;
+  font-weight: 500;
+  opacity: 0;
+  animation: slideUp 0.7s ease-out 2s forwards;
+}
+.title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+
+.subtitle-info {
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: center;
+  max-width: 280px;
+  line-height: 1.5;
+  margin-bottom: 40px;
+  opacity: 0;
+  animation: slideUp 0.7s ease-out 2.3s forwards;
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.btn-primary {
+  width: 100%;
+  max-width: 340px;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 10px 30px rgba(212,175,106,0.25);
+  opacity: 0;
+  animation: slideUp 0.7s ease-out 2.7s forwards;
+}
+.btn-primary:active { transform: translateY(1px); }
+
+.sparkle {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: var(--gold-soft);
+  border-radius: 50%;
+  animation: sparkle 3s linear infinite;
+  opacity: 0;
+}
+@keyframes sparkle {
+  0% { opacity: 0; transform: scale(0); }
+  50% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0); }
+}
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <div class="subtitle">Compatibilidade</div>
+
+  <div class="ring-wrap">
+    <div class="ring-bg"></div>
+    <div class="ring-glow"></div>
+    <svg class="ring" viewBox="0 0 240 240">
+      <defs>
+        <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#e8c580"/>
+          <stop offset="100%" stop-color="#b8903f"/>
+        </linearGradient>
+      </defs>
+      <circle class="track" cx="120" cy="120" r="110"/>
+      <circle class="progress" id="progressRing" cx="120" cy="120" r="110"/>
+    </svg>
+    <div class="ring-content">
+      <div class="percent" id="percent">0</div>
+      <div class="percent-label">Match</div>
+    </div>
+  </div>
+
+  <h1 class="title">Encontramos <span class="italic">combinações perfeitas</span> pra você</h1>
+  <p class="subtitle-info" id="matchCount">Mais de 20 pessoas aguardam você</p>
+
+  <button class="btn-primary" onclick="entrar()">Entrar agora</button>
+</div>
+
+<script>
+const finalPercent = 94;
+const circumference = 2 * Math.PI * 110; // 691.15
+const percentEl = document.getElementById('percent');
+const ring = document.getElementById('progressRing');
+
+// Animação do número contando
+setTimeout(() => {
+  let current = 0;
+  const duration = 2300;
+  const start = Date.now();
+  const tick = () => {
+    const elapsed = Date.now() - start;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    current = Math.floor(eased * finalPercent);
+    percentEl.textContent = current + '%';
+    if (progress < 1) requestAnimationFrame(tick);
+    else percentEl.textContent = finalPercent + '%';
+  };
+  requestAnimationFrame(tick);
+
+  // Anima o ring
+  ring.style.strokeDashoffset = circumference - (finalPercent / 100) * circumference;
+}, 500);
+
+// Sparkles flutuantes
+const screen = document.querySelector('.screen');
+for (let i = 0; i < 6; i++) {
+  const s = document.createElement('div');
+  s.className = 'sparkle';
+  s.style.left = Math.random() * 100 + '%';
+  s.style.top = Math.random() * 100 + '%';
+  s.style.animationDelay = (Math.random() * 3) + 's';
+  screen.appendChild(s);
+}
+
+function entrar() {
+  window.location.href = '/app';
+}
+</script>
+</body>
+</html>

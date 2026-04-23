@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050305">
+<title>LVIP</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-0: #050305;
+  --bg-1: #0e0a08;
+  --text: #f5f1e8;
+  --text-dim: #a8a099;
+  --text-mute: #6b6660;
+  --gold: #d4af6a;
+  --gold-soft: #e8c580;
+  --gold-deep: #b8903f;
+  --border: rgba(212,175,106,0.18);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at top, rgba(212,175,106,0.08), transparent 55%),
+    radial-gradient(ellipse at bottom, rgba(212,175,106,0.04), transparent 65%),
+    var(--bg-0);
+}
+
+.screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 28px;
+  padding-top: calc(40px + env(safe-area-inset-top));
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+  position: relative;
+}
+
+.brand {
+  font-family: 'Playfair Display', serif;
+  font-weight: 400;
+  font-size: 64px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  background: linear-gradient(180deg, var(--gold-soft) 0%, var(--gold) 50%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-bottom: 8px;
+}
+.brand .l-italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-weight: 400;
+}
+.brand-tag {
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 0.5em;
+  text-transform: uppercase;
+  margin-bottom: 60px;
+  font-weight: 500;
+}
+
+.age-icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(212,175,106,0.15), rgba(212,175,106,0.03));
+  border: 1.5px solid var(--border);
+  display: grid;
+  place-items: center;
+  margin-bottom: 28px;
+  box-shadow: 0 8px 30px rgba(212,175,106,0.1);
+}
+.age-icon svg {
+  width: 40px;
+  height: 40px;
+  color: var(--gold);
+}
+
+.age-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 500;
+  text-align: center;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+  max-width: 320px;
+}
+
+.age-sub {
+  font-size: 14px;
+  color: var(--text-dim);
+  text-align: center;
+  line-height: 1.55;
+  max-width: 300px;
+  margin-bottom: 48px;
+}
+
+.age-actions {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 16px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 10px 30px rgba(212,175,106,0.25);
+}
+.btn-primary:active {
+  transform: translateY(1px);
+  box-shadow: 0 4px 12px rgba(212,175,106,0.2);
+}
+
+.btn-secondary {
+  width: 100%;
+  padding: 16px 24px;
+  background: transparent;
+  color: var(--text-mute);
+  border: none;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.btn-secondary:active {
+  color: var(--text-dim);
+}
+
+.age-legal {
+  font-size: 11px;
+  color: var(--text-mute);
+  text-align: center;
+  line-height: 1.5;
+  margin-top: 28px;
+  max-width: 280px;
+}
+.age-legal a {
+  color: var(--text-dim);
+  text-decoration: underline;
+}
+</style>
+</head>
+<body>
+
+<div class="screen">
+  <div class="brand"><span class="l-italic">L</span>VIP</div>
+  <div class="brand-tag">ACESSO EXCLUSIVO</div>
+
+  <div class="age-icon">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2"/>
+      <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+    </svg>
+  </div>
+
+  <h1 class="age-title">Você tem mais de 18 anos?</h1>
+  <p class="age-sub">Este conteúdo é exclusivo para maiores de idade. Ao continuar, você confirma que tem 18 anos ou mais.</p>
+
+  <div class="age-actions">
+    <button class="btn-primary" onclick="confirmar()">Sim, tenho 18+</button>
+    <button class="btn-secondary" onclick="sair()">Não, sair</button>
+  </div>
+
+  <p class="age-legal">
+    Ao continuar você concorda com nossos <a href="#">Termos de Uso</a> e <a href="#">Política de Privacidade</a>.
+  </p>
+</div>
+
+<script>
+function confirmar() {
+  // Salva confirmação no localStorage pra não perguntar de novo
+  try { localStorage.setItem('lvip_age_confirmed', '1'); } catch {}
+  document.cookie = 'age_confirmed=1; path=/; max-age=2592000; SameSite=Lax';
+  window.location.href = '/entrada';
+}
+function sair() {
+  window.location.href = 'https://www.google.com';
+}
+
+// Se já confirmou antes, pula direto
+try {
+  if (localStorage.getItem('lvip_age_confirmed') === '1') {
+    window.location.href = '/entrada';
+  }
+} catch {}
+</script>
+</body>
+</html>

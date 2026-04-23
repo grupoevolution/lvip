@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050305">
+<title>LVIP</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-0: #050305;
+  --text: #f5f1e8;
+  --text-dim: #a8a099;
+  --text-mute: #6b6660;
+  --gold: #d4af6a;
+  --gold-soft: #e8c580;
+  --gold-deep: #b8903f;
+  --danger: #d4685a;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* ── Vídeo de fundo ── */
+.bg-video {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Overlay escuro sobre o vídeo */
+.bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    to bottom,
+    rgba(5,3,5,0.35) 0%,
+    rgba(5,3,5,0.20) 30%,
+    rgba(5,3,5,0.55) 65%,
+    rgba(5,3,5,0.92) 100%
+  );
+}
+
+/* ── Tela principal ── */
+.screen {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── Cabeçalho com logo ── */
+.header {
+  padding: 20px 24px 0;
+}
+.brand {
+  font-family: 'Playfair Display', serif;
+  font-weight: 400;
+  font-size: 36px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  background: linear-gradient(180deg, var(--gold-soft) 0%, var(--gold) 50%, var(--gold-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.brand .l-italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+}
+
+/* ── Seção hero (estado inicial) ── */
+.hero {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 24px 32px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.hero.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+}
+
+/* Contador de usuárias online (fake) */
+.online-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74,222,128,0.8);
+  animation: pulse-green 2s ease-in-out infinite;
+}
+@keyframes pulse-green {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(0.85); }
+}
+.online-text {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  letter-spacing: 0.02em;
+}
+.online-text strong {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+/* Título principal */
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 38px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  margin-bottom: 10px;
+  color: var(--text);
+  text-align: center;
+  text-shadow: 0 2px 20px rgba(0,0,0,0.6);
+}
+.hero-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+
+.hero-sub {
+  font-size: 15px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 32px;
+  text-align: center;
+  text-shadow: 0 1px 10px rgba(0,0,0,0.5);
+}
+
+/* Botão CTA principal */
+.btn-cta {
+  width: 100%;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 16px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 12px 40px rgba(212,175,106,0.35);
+  position: relative;
+  overflow: hidden;
+}
+.btn-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+}
+.btn-cta:active {
+  transform: scale(0.98);
+  box-shadow: 0 6px 20px rgba(212,175,106,0.25);
+}
+
+.terms-note {
+  text-align: center;
+  font-size: 10px;
+  color: var(--text-mute);
+  margin-top: 14px;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+}
+
+/* ── Sheet de email (estado formulário) ── */
+.form-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: linear-gradient(180deg, rgba(14,11,16,0.97) 0%, #0e0b10 100%);
+  border-top-left-radius: 24px;
+  border-top-right-radius: 24px;
+  padding: 0 24px calc(28px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -20px 60px rgba(0,0,0,0.7);
+  border-top: 1px solid rgba(212,175,106,0.12);
+}
+.form-sheet.visible {
+  transform: translateY(0);
+}
+
+/* Alça do sheet */
+.sheet-handle {
+  width: 40px;
+  height: 4px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 999px;
+  margin: 14px auto 24px;
+}
+
+.sheet-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  line-height: 1.3;
+}
+.sheet-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.sheet-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-bottom: 24px;
+}
+
+.input-wrap { position: relative; margin-bottom: 6px; }
+.input {
+  width: 100%;
+  padding: 18px 20px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(212,175,106,0.22);
+  border-radius: 14px;
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  letter-spacing: 0.01em;
+  transition: all 0.2s;
+  outline: none;
+}
+.input::placeholder { color: var(--text-mute); }
+.input:focus {
+  border-color: var(--gold);
+  background: rgba(212,175,106,0.05);
+  box-shadow: 0 0 0 3px rgba(212,175,106,0.10);
+}
+.input.error { border-color: var(--danger); }
+
+.error-msg, .suggestion-msg {
+  font-size: 12px;
+  padding: 6px 4px;
+  min-height: 22px;
+}
+.error-msg { color: var(--danger); }
+.suggestion-msg { color: var(--gold-soft); cursor: pointer; }
+.suggestion-msg u { font-weight: 600; }
+
+.btn-primary {
+  width: 100%;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-top: 10px;
+  transition: all 0.25s;
+  box-shadow: 0 10px 30px rgba(212,175,106,0.25);
+}
+.btn-primary:active { transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(10,7,6,0.25);
+  border-top-color: #0a0706;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Backdrop escuro quando sheet aberta */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  background: rgba(5,3,5,0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.backdrop.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+</style>
+</head>
+<body>
+
+<!-- Vídeo de fundo (mudo, em loop) -->
+<video class="bg-video" autoplay muted loop playsinline preload="auto">
+  <source src="https://e-volutionn.com/wp-content/uploads/2026/01/WhatsApp-Video-2025-06-01-at-02.06.11.mp4" type="video/mp4">
+</video>
+<div class="bg-overlay"></div>
+
+<!-- Backdrop (fecha sheet ao clicar fora) -->
+<div class="backdrop" id="backdrop"></div>
+
+<!-- Tela principal -->
+<div class="screen">
+  <div class="header">
+    <div class="brand"><span class="l-italic">L</span>VIP</div>
+  </div>
+
+  <!-- Hero — estado inicial -->
+  <div class="hero" id="heroSection">
+    <div class="online-bar">
+      <div class="online-dot"></div>
+      <div class="online-text"><strong id="onlineCount">2.847</strong> garotas online agora</div>
+    </div>
+
+    <h1 class="hero-title">
+      O que você procura<br>está <span class="italic">aqui dentro</span>
+    </h1>
+    <p class="hero-sub">Acesso exclusivo ao conteúdo mais quente do Brasil. +18</p>
+
+    <button class="btn-cta" id="btnAcessar">Toque para acessar</button>
+    <p class="terms-note">Ao entrar você confirma ter mais de 18 anos e aceita os termos de uso.</p>
+  </div>
+</div>
+
+<!-- Sheet do formulário de email -->
+<div class="form-sheet" id="formSheet">
+  <div class="sheet-handle"></div>
+  <h2 class="sheet-title">Entre com seu <span class="italic">e-mail</span></h2>
+  <p class="sheet-sub">Acesso imediato — sem senha, sem complicação.</p>
+
+  <form id="form">
+    <div class="input-wrap">
+      <input
+        class="input"
+        id="email"
+        type="email"
+        inputmode="email"
+        autocomplete="email"
+        autocapitalize="off"
+        autocorrect="off"
+        placeholder="Seu melhor e-mail"
+        required
+      >
+    </div>
+    <div class="error-msg" id="errorMsg"></div>
+    <div class="suggestion-msg" id="suggestionMsg"></div>
+    <button class="btn-primary" type="submit" id="btnSubmit">Entrar agora</button>
+  </form>
+</div>
+
+<script>
+// ── Captura código de indicação da URL ──
+const urlParams = new URLSearchParams(window.location.search);
+const refCode = urlParams.get('ref');
+if (refCode) localStorage.setItem('lvip_ref', refCode);
+
+// ── Contador online animado (fake) ──
+function animateCounter() {
+  const el = document.getElementById('onlineCount');
+  const base = 2847;
+  setInterval(() => {
+    const delta = Math.floor(Math.random() * 40) - 20; // ±20
+    const val = Math.max(2500, base + delta);
+    el.textContent = val.toLocaleString('pt-BR');
+  }, 4000);
+}
+animateCounter();
+
+// ── Controle do sheet ──
+const btnAcessar = document.getElementById('btnAcessar');
+const formSheet  = document.getElementById('formSheet');
+const backdrop   = document.getElementById('backdrop');
+const emailInput = document.getElementById('email');
+
+function abrirSheet() {
+  formSheet.classList.add('visible');
+  backdrop.classList.add('visible');
+  setTimeout(() => emailInput.focus(), 450);
+}
+
+function fecharSheet() {
+  formSheet.classList.remove('visible');
+  backdrop.classList.remove('visible');
+}
+
+btnAcessar.addEventListener('click', abrirSheet);
+backdrop.addEventListener('click', fecharSheet);
+
+// ── Formulário de email ──
+const form       = document.getElementById('form');
+const errorMsg   = document.getElementById('errorMsg');
+const suggestionMsg = document.getElementById('suggestionMsg');
+const btnSubmit  = document.getElementById('btnSubmit');
+
+emailInput.addEventListener('input', () => {
+  emailInput.classList.remove('error');
+  errorMsg.textContent = '';
+  suggestionMsg.innerHTML = '';
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = emailInput.value.trim().toLowerCase();
+
+  if (!email) {
+    showError('Digite seu e-mail');
+    return;
+  }
+
+  btnSubmit.disabled = true;
+  btnSubmit.innerHTML = '<span class="spinner"></span>Entrando...';
+
+  try {
+    const body = { email };
+    const ref = localStorage.getItem('lvip_ref');
+    if (ref) body.ref = ref; // código de indicação (usado na fase 4)
+
+    const res = await fetch('/api/auth/enter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+    const data = await res.json();
+
+    if (!data.ok) {
+      if (data.suggestion) {
+        suggestionMsg.innerHTML = `Você quis dizer <u>${data.suggestion}</u>? Toque pra corrigir.`;
+        suggestionMsg.onclick = () => {
+          emailInput.value = data.suggestion;
+          suggestionMsg.textContent = '';
+        };
+      } else {
+        showError(data.error || 'Erro ao entrar');
+      }
+      resetBtn();
+      return;
+    }
+
+    // Sucesso — redireciona
+    window.location.href = data.redirect || '/onboarding';
+
+  } catch (err) {
+    showError('Erro de conexão. Tente de novo.');
+    resetBtn();
+  }
+});
+
+function showError(msg) {
+  emailInput.classList.add('error');
+  errorMsg.textContent = msg;
+}
+
+function resetBtn() {
+  btnSubmit.disabled = false;
+  btnSubmit.innerHTML = 'Entrar agora';
+}
+</script>
+</body>
+</html>

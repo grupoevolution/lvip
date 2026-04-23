@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1280, initial-scale=1">
+<title>LVIP · Admin Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background: #0a0b0d;
+  color: #e6e8eb;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  background:
+    radial-gradient(ellipse at top, rgba(212,175,106,0.08), transparent 50%),
+    radial-gradient(ellipse at bottom, rgba(212,175,106,0.04), transparent 60%),
+    #0a0b0d;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 400px;
+  background: #101216;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 14px;
+  padding: 36px 32px;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.5);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.brand-mark {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, #e8c580, #b8903f);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+  color: #0a0706;
+  font-size: 22px;
+  font-weight: 500;
+  box-shadow: 0 4px 16px rgba(212,175,106,0.3);
+}
+.brand-name {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand-sub {
+  font-size: 10px;
+  color: #6b737d;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+}
+.subtitle {
+  font-size: 13px;
+  color: #9da5af;
+  margin-bottom: 24px;
+}
+
+.field {
+  margin-bottom: 14px;
+}
+.label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #e6e8eb;
+  margin-bottom: 6px;
+}
+.input {
+  width: 100%;
+  padding: 10px 13px;
+  background: #16191e;
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 8px;
+  font-size: 14px;
+  color: #e6e8eb;
+  transition: all 0.15s;
+  outline: none;
+  font-family: inherit;
+}
+.input:focus {
+  border-color: #d4af6a;
+  box-shadow: 0 0 0 3px rgba(212,175,106,0.1);
+}
+.input.error {
+  border-color: #ef4444;
+}
+
+.error-banner {
+  padding: 10px 12px;
+  background: rgba(239,68,68,0.1);
+  border: 1px solid rgba(239,68,68,0.3);
+  border-radius: 8px;
+  color: #ef4444;
+  font-size: 13px;
+  margin-bottom: 14px;
+  display: none;
+}
+.error-banner.show { display: block; }
+
+.btn-primary {
+  width: 100%;
+  padding: 11px 14px;
+  background: #d4af6a;
+  color: #0a0706;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-top: 10px;
+  font-family: inherit;
+}
+.btn-primary:hover { background: #e8c580; }
+.btn-primary:active { transform: translateY(1px); }
+.btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(10,7,6,0.25);
+  border-top-color: #0a0706;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.hint {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  font-size: 11px;
+  color: #6b737d;
+  text-align: center;
+  line-height: 1.5;
+}
+</style>
+</head>
+<body>
+
+<div class="login-card">
+  <div class="brand">
+    <div class="brand-mark">L</div>
+    <div>
+      <div class="brand-name">LVIP</div>
+      <div class="brand-sub">Admin</div>
+    </div>
+  </div>
+
+  <h1 class="title">Entrar no painel</h1>
+  <p class="subtitle">Acesso restrito aos administradores</p>
+
+  <div class="error-banner" id="errorBanner"></div>
+
+  <form id="loginForm">
+    <div class="field">
+      <label class="label" for="email">E-mail</label>
+      <input class="input" type="email" id="email" autocomplete="email" autocapitalize="off" autocorrect="off" required>
+    </div>
+
+    <div class="field">
+      <label class="label" for="password">Senha</label>
+      <input class="input" type="password" id="password" autocomplete="current-password" required>
+    </div>
+
+    <button class="btn-primary" type="submit" id="submitBtn">
+      Entrar
+    </button>
+  </form>
+
+  <div class="hint">
+    Suas credenciais foram configuradas nas variáveis de ambiente do EasyPanel
+  </div>
+</div>
+
+<script>
+const form = document.getElementById('loginForm');
+const errorBanner = document.getElementById('errorBanner');
+const submitBtn = document.getElementById('submitBtn');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  errorBanner.classList.remove('show');
+  document.getElementById('email').classList.remove('error');
+  document.getElementById('password').classList.remove('error');
+
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  if (!email || !password) {
+    showError('Preencha e-mail e senha');
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.innerHTML = '<span class="spinner"></span>Entrando...';
+
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+
+    if (!data.ok) {
+      showError(data.error || 'Falha no login');
+      document.getElementById('email').classList.add('error');
+      document.getElementById('password').classList.add('error');
+      resetBtn();
+      return;
+    }
+
+    window.location.href = '/admin';
+  } catch (err) {
+    showError('Erro de conexão. Tente de novo.');
+    resetBtn();
+  }
+});
+
+function showError(msg) {
+  errorBanner.textContent = msg;
+  errorBanner.classList.add('show');
+}
+
+function resetBtn() {
+  submitBtn.disabled = false;
+  submitBtn.innerHTML = 'Entrar';
+}
+
+fetch('/api/admin/me', { credentials: 'include' })
+  .then(r => r.json())
+  .then(d => {
+    if (d.ok) window.location.href = '/admin';
+  }).catch(() => {});
+</script>
+</body>
+</html>

@@ -1,0 +1,5843 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050305">
+<title>LVIP</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="/socket.io/socket.io.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-0: #050305;
+  --bg-1: #0e0a08;
+  --bg-2: #16110d;
+  --text: #f5f1e8;
+  --text-dim: #a8a099;
+  --text-mute: #6b6660;
+  --gold: #d4af6a;
+  --gold-soft: #e8c580;
+  --gold-deep: #b8903f;
+  --border: rgba(212,175,106,0.18);
+  --border-soft: rgba(212,175,106,0.08);
+}
+
+html { height: 100%; touch-action: manipulation; overscroll-behavior-x: none; }
+html, body {
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+  overscroll-behavior-x: none;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  /* Esconde scrollbar mantendo scroll funcional */
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+button { background: none; border: none; color: inherit; font: inherit; cursor: pointer; }
+
+/* =========== LAYOUT FIXO ============ */
+.app {
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Área de scroll principal */
+.scroll-area {
+  padding-top: calc(50px + env(safe-area-inset-top));
+  padding-bottom: calc(82px + env(safe-area-inset-bottom));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Tabs principais */
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.25s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* =========== BARRA INFERIOR (FIXA DE VERDADE) ============ */
+.bottom-nav {
+  position: fixed;
+  left: 0; right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  background: rgba(5,3,5,0.94);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid var(--border-soft);
+  padding: 8px 0;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+}
+.bn-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 0;
+  color: var(--text-mute);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  position: relative;
+  transition: color 0.2s;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.bn-item.active { color: var(--gold); }
+.bn-item.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 28px; height: 2px;
+  background: var(--gold);
+  border-radius: 0 0 2px 2px;
+}
+.bn-item svg { width: 22px; height: 22px; }
+
+/* Botão central ASSISTIR — destaque */
+.bn-item.bn-center {
+  flex: 1.4;
+  position: relative;
+}
+.bn-center-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  border-radius: 18px;
+  padding: 8px 18px 6px;
+  color: #0a0706;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  box-shadow: 0 4px 20px rgba(212,175,106,0.4);
+  margin: -6px 0;
+}
+.bn-center-inner svg { width: 22px; height: 22px; stroke: #0a0706; }
+.bn-item.bn-center.active .bn-center-inner {
+  background: linear-gradient(135deg, #f0d090, var(--gold-soft));
+}
+.bn-item.bn-center::before { display: none; }
+
+.bn-badge {
+  position: absolute;
+  top: 4px; right: calc(50% - 22px);
+  min-width: 16px; height: 16px;
+  padding: 0 4px;
+  background: #d4685a;
+  color: #fff;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* =========== LIVES ============ */
+.lives-section {
+  padding: 0 12px 12px;
+}
+.lives-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-mute);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 14px 4px 10px;
+}
+.lives-row {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.lives-row::-webkit-scrollbar { display: none; }
+.live-card {
+  flex-shrink: 0;
+  width: 130px;
+  border-radius: 16px;
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 9/14;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+}
+.live-card:active { transform: scale(0.97); }
+.live-card-img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.live-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85) 100%);
+}
+.live-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  background: #e53e3e;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-badge-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #fff;
+  animation: pulse-white 1.4s ease-in-out infinite;
+}
+@keyframes pulse-white {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+.live-card-info {
+  position: absolute;
+  bottom: 8px; left: 8px; right: 8px;
+}
+.live-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.live-card-viewers {
+  font-size: 10px;
+  color: rgba(255,255,255,0.7);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.live-card-viewers svg { width: 10px; height: 10px; }
+
+/* =========== MODAL DE LIVE ============ */
+.live-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #000;
+  flex-direction: column;
+}
+.live-modal.open { display: flex; }
+.live-video-wrap {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+.live-video-wrap img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.live-video-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.4) 0%, transparent 30%, transparent 55%, rgba(0,0,0,0.85) 100%);
+}
+/* Cabeçalho da live */
+.live-header {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 16px 16px;
+  padding-top: calc(16px + env(safe-area-inset-top));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+}
+.live-close {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.5);
+  border: none;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.live-close svg { width: 18px; height: 18px; }
+.live-header-badge {
+  background: #e53e3e;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.live-model-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 999px;
+  padding: 4px 10px 4px 4px;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 160px;
+  -webkit-tap-highlight-color: transparent;
+}
+.live-model-chip-avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255,255,255,0.3);
+}
+.live-model-chip-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-header-viewers {
+  font-size: 12px;
+  color: rgba(255,255,255,0.8);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+/* Chat da live */
+.live-chat-area {
+  position: absolute;
+  bottom: 90px; left: 0; right: 0;
+  padding: 0 12px;
+  z-index: 2;
+  max-height: 180px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+  pointer-events: none;
+}
+.live-chat-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 80%;
+}
+.live-chat-avatar {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.live-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.live-chat-bubble {
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(8px);
+  border-radius: 12px;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: #fff;
+}
+.live-chat-bubble strong { color: var(--gold-soft); }
+/* Rodapé da live — botões */
+.live-footer {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.live-footer-input {
+  flex: 1;
+  background: rgba(255,255,255,0.12);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 999px;
+  padding: 10px 16px;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+.live-footer-input::placeholder { color: rgba(255,255,255,0.45); }
+.live-footer-btn {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: none;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.live-footer-btn.gift {
+  background: linear-gradient(135deg, #f6d365, #fda085);
+}
+.live-footer-btn.call {
+  background: linear-gradient(135deg, #43e97b, #38f9d7);
+}
+.live-footer-btn svg { width: 18px; height: 18px; stroke: #fff; }
+
+/* =========== CHAT COM MODELOS ============ */
+.model-convs {
+  padding: 0 0 8px;
+}
+.model-conv-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid var(--border-soft);
+}
+.model-conv-item:active { background: rgba(255,255,255,0.03); }
+.model-conv-avatar-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.model-conv-avatar {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid var(--border-soft);
+}
+.model-conv-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.model-conv-online {
+  position: absolute;
+  bottom: 1px; right: 1px;
+  width: 13px; height: 13px;
+  border-radius: 50%;
+  background: #4ade80;
+  border: 2px solid var(--bg-0);
+}
+.model-conv-info { flex: 1; min-width: 0; }
+.model-conv-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 3px;
+}
+.model-conv-preview {
+  font-size: 12px;
+  color: var(--text-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.model-conv-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.model-conv-time {
+  font-size: 10px;
+  color: var(--text-mute);
+}
+.model-conv-badge {
+  min-width: 18px; height: 18px;
+  background: var(--gold);
+  color: #0a0706;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+}
+
+/* =========== POPUP VIP ============ */
+.vip-popup {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(5,3,5,0.97);
+  overflow-y: auto;
+  flex-direction: column;
+}
+.vip-popup.open { display: flex; }
+.vip-popup-head {
+  position: relative;
+  padding: 20px 20px 0;
+  padding-top: calc(20px + env(safe-area-inset-top));
+  text-align: center;
+}
+.vip-popup-close {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  right: 16px;
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.06);
+  border: none;
+  color: var(--text-dim);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.vip-popup-close svg { width: 18px; height: 18px; }
+.vip-popup-crown {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+.vip-popup-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.vip-popup-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.vip-popup-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  max-width: 290px;
+  margin: 0 auto 28px;
+}
+.vip-plans {
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.vip-plan {
+  border: 1.5px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: rgba(255,255,255,0.02);
+}
+.vip-plan:active { transform: scale(0.98); }
+.vip-plan.popular {
+  border-color: var(--gold);
+  background: rgba(212,175,106,0.07);
+}
+.vip-plan-badge {
+  position: absolute;
+  top: -11px; left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 14px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.vip-plan-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+.vip-plan-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.vip-plan-price {
+  text-align: right;
+}
+.vip-plan-price-val {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 500;
+  color: var(--gold-soft);
+}
+.vip-plan-price-period {
+  font-size: 11px;
+  color: var(--text-mute);
+}
+.vip-plan-perks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.vip-plan-perk {
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.vip-plan-perk svg { width: 14px; height: 14px; color: var(--gold); flex-shrink: 0; }
+.vip-plan-coins {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(212,175,106,0.1);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.vip-plan-coins-icon { font-size: 16px; }
+.vip-btn {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 20px 16px;
+  padding: 18px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 30px rgba(212,175,106,0.3);
+}
+.vip-guarantee {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-mute);
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  line-height: 1.6;
+}
+
+/* =========== MODAL INDIQUE E GANHE ============ */
+.referral-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: var(--bg-0);
+  flex-direction: column;
+  overflow-y: auto;
+}
+.referral-modal.open { display: flex; }
+.ref-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 18px;
+  padding-top: calc(18px + env(safe-area-inset-top));
+  border-bottom: 1px solid var(--border-soft);
+}
+.ref-back {
+  width: 34px; height: 34px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-soft);
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.ref-back svg { width: 16px; height: 16px; }
+.ref-head-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 500;
+}
+.ref-body { padding: 24px 20px; flex: 1; }
+.ref-hero {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.ref-hero-icon { font-size: 52px; margin-bottom: 10px; }
+.ref-hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.ref-hero-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.ref-hero-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+}
+/* Contador de indicações */
+.ref-counter {
+  text-align: center;
+  background: rgba(212,175,106,0.08);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 20px;
+}
+.ref-counter-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 40px;
+  font-weight: 500;
+  color: var(--gold-soft);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.ref-counter-label {
+  font-size: 12px;
+  color: var(--text-mute);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Link copiável */
+.ref-link-box {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  cursor: pointer;
+}
+.ref-link-text {
+  flex: 1;
+  font-size: 13px;
+  color: var(--text-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ref-link-copy {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.ref-share-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  margin-bottom: 24px;
+}
+/* Metas */
+.ref-metas-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-mute);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+.ref-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-soft);
+}
+.ref-meta-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: rgba(212,175,106,0.1);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+.ref-meta-info { flex: 1; }
+.ref-meta-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.ref-meta-sub { font-size: 12px; color: var(--text-mute); }
+.ref-meta-reward {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  flex-shrink: 0;
+}
+
+/* =========== HEADER (quando há) ============ */
+.page-header {
+  padding: 20px 22px 14px;
+  padding-top: calc(20px + env(safe-area-inset-top));
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.header-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.header-brand .l-italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+}
+
+/* =========== CATÁLOGO ============ */
+.cat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.cat-card {
+  position: relative;
+  aspect-ratio: 9/14;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--bg-2);
+  border: 1px solid var(--border-soft);
+}
+.cat-card-thumb {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.cat-card-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 40%, rgba(0,0,0,0.85));
+}
+.cat-card-info {
+  position: absolute;
+  bottom: 10px;
+  left: 12px;
+  right: 12px;
+}
+.cat-card-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  margin-bottom: 3px;
+}
+.cat-card-meta {
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.cat-card-meta svg { width: 10px; height: 10px; }
+
+/* Badge AO VIVO no canto superior esquerdo do card */
+.cat-card-live {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex; align-items: center;
+  gap: 4px;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 3px 8px 3px 6px;
+  border-radius: 999px;
+  z-index: 2;
+  border: 1px solid rgba(255,255,255,0.10);
+}
+.cat-card-live .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 0 rgba(239,68,68,0.7);
+  animation: livePulse 1.6s ease-out infinite;
+}
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+  100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+}
+.cat-card-live .txt {
+  color: #fff; font-size: 9px;
+  font-weight: 700; letter-spacing: 0.1em;
+}
+.cat-card-live .sep {
+  color: rgba(255,255,255,0.4); font-size: 9px;
+}
+.cat-card-live .count {
+  color: #fff; font-size: 11px; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Badge NOVO no canto superior direito */
+.cat-card-new {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 7px;
+  border-radius: 4px;
+  z-index: 2;
+  text-transform: uppercase;
+}
+
+/* Video de preview (long-press) sobreposto ao thumb */
+.cat-card-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+  background: #000;
+}
+.cat-card-preview.active { opacity: 1; }
+.cat-card-preview video {
+  width: 100%; height: 100%; object-fit: cover;
+}
+
+/* ============ QUEM VIU SEU PERFIL ============ */
+.viewers-section {
+  margin-top: 26px;
+  padding: 0 0 4px;
+}
+.viewers-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 10px;
+}
+.viewers-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.viewers-badge-new {
+  background: #ef4444;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  animation: viewersBadgePulse 1.6s ease-out infinite;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+}
+@keyframes viewersBadgePulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+  70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.viewers-total {
+  font-style: italic;
+  font-size: 12px;
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+}
+.viewer-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, rgba(212,175,106,0.04), rgba(212,175,106,0.01));
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.15s, border-color 0.15s;
+}
+.viewer-card:active { transform: scale(0.98); }
+.viewer-card.new::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 10%; bottom: 10%;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--gold-soft), var(--gold));
+  border-radius: 0 3px 3px 0;
+  box-shadow: 0 0 10px rgba(212,175,106,0.6);
+}
+.viewer-avatar {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--bg-2);
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid var(--border-soft);
+}
+.viewer-avatar img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  filter: blur(3.5px);
+  transform: scale(1.1);
+}
+.viewer-lock {
+  position: absolute;
+  bottom: -2px; right: -2px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--bg-0);
+  border: 1.5px solid var(--gold);
+  display: grid; place-items: center;
+  color: var(--gold);
+}
+.viewer-lock svg { width: 10px; height: 10px; }
+.viewer-info { flex: 1; min-width: 0; }
+.viewer-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 16px;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.viewer-name .status {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-style: normal;
+}
+.viewer-action {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.35;
+}
+.viewer-action .highlight {
+  color: var(--gold);
+  font-weight: 500;
+}
+.viewer-meta {
+  display: flex; align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.viewer-time {
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+}
+.viewer-arrow {
+  color: var(--gold-soft); opacity: 0.6;
+}
+.viewer-arrow svg { width: 14px; height: 14px; }
+
+.viewers-more {
+  margin-top: 6px;
+  padding: 14px;
+  text-align: center;
+  border: 1px dashed rgba(212,175,106,0.25);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+.viewers-more:active {
+  background: rgba(212,175,106,0.04);
+  border-color: rgba(212,175,106,0.45);
+}
+.viewers-more .count {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.viewers-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-mute);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* ============ MODAL: PERFIL DA MODELO ============ */
+.mp-modal {
+  position: fixed; inset: 0;
+  background: var(--bg-0);
+  z-index: 9600;
+  display: none;
+  overflow-y: auto;
+}
+.mp-modal.open { display: block; animation: fadeIn 0.25s; }
+
+.mp-hero {
+  position: relative;
+  width: 100%;
+  height: 62vh;
+  min-height: 420px;
+  background: #111;
+  overflow: hidden;
+}
+.mp-hero-cover {
+  position: absolute; inset: 0;
+  background-size: cover;
+  background-position: center;
+}
+.mp-hero-cover::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,
+    rgba(5,3,5,0.35) 0%,
+    rgba(5,3,5,0.15) 40%,
+    rgba(5,3,5,0.85) 80%,
+    var(--bg-0) 100%);
+}
+.mp-back {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 16px);
+  left: 16px;
+  z-index: 3;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.55);
+  backdrop-filter: blur(10px);
+  border: none;
+  color: #fff;
+  display: grid; place-items: center;
+  cursor: pointer;
+}
+.mp-back svg { width: 20px; height: 20px; }
+
+.mp-hero-info {
+  position: absolute;
+  bottom: 22px;
+  left: 22px; right: 22px;
+  z-index: 2;
+  color: #fff;
+}
+.mp-avatar-ring {
+  width: 78px; height: 78px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, #e6c992, #d4af6a);
+  margin-bottom: 12px;
+  position: relative;
+  display: inline-block;
+}
+.mp-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #222;
+}
+.mp-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.mp-avatar-ring .online-dot {
+  position: absolute;
+  bottom: 4px; right: 4px;
+  width: 16px; height: 16px;
+  background: #22c55e;
+  border: 3px solid var(--bg-0);
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+  animation: onlinePulse 1.8s ease-out infinite;
+}
+@keyframes onlinePulse {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}
+.mp-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.mp-name .age {
+  font-size: 18px;
+  font-style: italic;
+  color: rgba(255,255,255,0.8);
+  margin-left: 8px;
+}
+.mp-loc {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px;
+  color: rgba(255,255,255,0.85);
+}
+.mp-loc svg { width: 14px; height: 14px; color: var(--gold); }
+.mp-online {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px;
+  color: #22c55e;
+  margin-top: 6px;
+  letter-spacing: 0.05em;
+}
+.mp-online .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #22c55e;
+  animation: blink 1.4s infinite;
+}
+
+/* Corpo */
+.mp-body {
+  padding: 24px 22px calc(env(safe-area-inset-bottom) + 120px);
+}
+.mp-bio {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  margin-bottom: 20px;
+  padding-left: 14px;
+  border-left: 2px solid var(--border);
+}
+.mp-section-label {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  margin-top: 22px;
+}
+.mp-interests {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.mp-interest-chip {
+  background: rgba(212,175,106,0.08);
+  border: 1px solid var(--border-soft);
+  color: var(--gold);
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 14px;
+}
+
+/* Botões de ação (fixos no bottom) */
+.mp-actions {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  padding: 14px 18px calc(env(safe-area-inset-bottom) + 14px);
+  background: linear-gradient(180deg, rgba(5,3,5,0.5), var(--bg-0) 50%);
+  display: flex; gap: 12px;
+  align-items: center;
+  z-index: 10;
+}
+/* Botão grande de chamada de vídeo (esquerda) */
+.mp-btn.video {
+  flex: 1;
+  padding: 16px;
+  border-radius: 14px;
+  border: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  gap: 10px;
+  background: linear-gradient(135deg, #e6c992, #d4af6a);
+  color: #0a0706;
+  box-shadow: 0 6px 20px rgba(212,175,106,0.28);
+  transition: transform 0.12s;
+}
+.mp-btn.video:active { transform: scale(0.97); }
+.mp-btn.video svg { width: 20px; height: 20px; }
+/* Bolinha de mensagem (direita) — verde WhatsApp pra chamar atenção */
+.mp-btn-msg {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  color: #fff;
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform 0.12s, filter 0.2s;
+  position: relative;
+  box-shadow: 0 6px 20px rgba(37, 211, 102, 0.45);
+}
+.mp-btn-msg:active { transform: scale(0.9); }
+.mp-btn-msg:hover { filter: brightness(1.1); }
+.mp-btn-msg svg { width: 22px; height: 22px; }
+/* Anel pulsante atrás pra chamar atenção */
+.mp-btn-msg::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 2px solid rgba(37, 211, 102, 0.6);
+  animation: msgPulse 1.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes msgPulse {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.4); opacity: 0; }
+}
+
+/* ============ MODAL: CHAT COM MODELO ============ */
+.ch-modal {
+  position: fixed; inset: 0;
+  background: var(--bg-0);
+  z-index: 9650;
+  display: none;
+  flex-direction: column;
+}
+.ch-modal.open { display: flex; animation: fadeIn 0.2s; }
+
+.ch-header {
+  display: flex; align-items: center;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px 12px;
+  gap: 12px;
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--border-soft);
+  position: sticky; top: 0; z-index: 2;
+}
+.ch-back {
+  background: none; border: none;
+  color: var(--gold);
+  cursor: pointer;
+  width: 32px; height: 32px;
+  display: grid; place-items: center;
+}
+.ch-back svg { width: 20px; height: 20px; }
+.ch-avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #333;
+  position: relative;
+  border: 1.5px solid var(--border);
+}
+.ch-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.ch-avatar .online-dot {
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid var(--bg-1);
+}
+.ch-info { flex: 1; }
+.ch-info .name {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 17px;
+  color: var(--text);
+}
+.ch-info .status {
+  font-size: 11px;
+  color: #22c55e;
+}
+
+.ch-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg-0);
+}
+.ch-empty {
+  margin: auto;
+  text-align: center;
+  color: var(--text-mute);
+  font-size: 13px;
+  font-style: italic;
+  max-width: 240px;
+}
+.ch-msg {
+  max-width: 75%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  position: relative;
+  word-wrap: break-word;
+}
+.ch-msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, rgba(212,175,106,0.2), rgba(212,175,106,0.1));
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  border-bottom-right-radius: 4px;
+}
+.ch-msg.model {
+  align-self: flex-start;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+.ch-msg .meta {
+  font-size: 9px;
+  color: var(--text-mute);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.ch-msg .fail-icon {
+  color: #ef4444;
+  font-size: 12px;
+}
+.ch-msg.sending {
+  opacity: 0.65;
+}
+.ch-msg.failed {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.ch-input-area {
+  padding: 10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  display: flex;
+  gap: 8px;
+  background: var(--bg-1);
+  border-top: 1px solid var(--border-soft);
+  align-items: flex-end;
+}
+.ch-input {
+  flex: 1;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 10px 14px;
+  border-radius: 20px;
+  background: var(--bg-2);
+  border: 1px solid var(--border-soft);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  resize: none;
+  outline: none;
+  -webkit-user-select: text; user-select: text;
+}
+.ch-input:focus { border-color: var(--border); }
+.ch-send {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e6c992, #d4af6a);
+  color: #0a0706;
+  border: none;
+  cursor: pointer;
+  display: grid; place-items: center;
+  flex-shrink: 0;
+}
+.ch-send:disabled { opacity: 0.4; cursor: not-allowed; }
+.ch-send svg { width: 18px; height: 18px; }
+
+.ch-loading {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 14px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 18px;
+  border-bottom-left-radius: 4px;
+  align-self: flex-start;
+  width: fit-content;
+}
+.ch-loading .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text-mute);
+  animation: typingDot 1.3s infinite;
+}
+.ch-loading .dot:nth-child(2) { animation-delay: 0.2s; }
+.ch-loading .dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingDot {
+  0%, 60%, 100% { transform: translateY(0); opacity: 0.3; }
+  30% { transform: translateY(-4px); opacity: 1; }
+}
+
+/* ============ PAYWALL DA VISUALIZADORA ============ */
+.vw-paywall-modal {
+  position: fixed; inset: 0;
+  background: rgba(5,3,5,0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 9700;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+}
+.vw-paywall-modal.open { display: flex; animation: fadeIn 0.2s; }
+.vw-paywall-sheet {
+  width: 100%;
+  max-width: 500px;
+  background: linear-gradient(180deg, var(--bg-1), var(--bg-0));
+  border-top: 1px solid var(--border-soft);
+  border-radius: 24px 24px 0 0;
+  padding: 30px 22px calc(24px + env(safe-area-inset-bottom));
+  animation: slideUp 0.3s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.vw-pw-grip {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin: -10px auto 18px;
+}
+.vw-pw-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 22px;
+  color: var(--text);
+  text-align: center;
+  margin-bottom: 6px;
+}
+.vw-pw-subtitle {
+  font-size: 13px;
+  color: var(--text-dim);
+  text-align: center;
+  margin-bottom: 20px;
+  line-height: 1.4;
+}
+.vw-pw-highlight {
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+}
+.vw-pw-benefits {
+  display: flex; flex-direction: column; gap: 9px;
+  background: rgba(212,175,106,0.04);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 16px 14px;
+  margin-bottom: 18px;
+}
+.vw-pw-benefit {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px;
+  color: var(--text);
+}
+.vw-pw-benefit svg {
+  width: 14px; height: 14px; color: var(--gold);
+  flex-shrink: 0;
+}
+.vw-pw-price {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.vw-pw-price .val {
+  font-family: 'Playfair Display', serif;
+  font-size: 32px;
+  color: var(--gold);
+}
+.vw-pw-price .per {
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.vw-pw-cta {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(212,175,106,0.25);
+}
+.vw-pw-close {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  background: none;
+  border: none;
+  color: var(--text-mute);
+  font-size: 13px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+/* ======== MODAL DE EDITAR PERFIL ======== */
+.edit-profile-modal {
+  position: fixed; inset: 0;
+  background: rgba(5,3,5,0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 9500;
+  display: none;
+  overflow-y: auto;
+  padding: 0;
+}
+.edit-profile-modal.open { display: block; }
+.ep-head {
+  position: sticky; top: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px 14px;
+  background: rgba(5,3,5,0.94);
+  border-bottom: 1px solid var(--border-soft);
+}
+.ep-title { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--text); }
+.ep-close, .ep-save {
+  background: none; border: none; color: var(--gold);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+  padding: 8px 2px;
+}
+.ep-close { color: var(--text-dim); }
+.ep-body { padding: 22px 18px calc(40px + env(safe-area-inset-bottom)); }
+.ep-photo-area {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; margin-bottom: 26px;
+}
+.ep-photo {
+  width: 110px; height: 110px; border-radius: 50%;
+  background: var(--bg-2);
+  display: grid; place-items: center;
+  overflow: hidden;
+  border: 2px solid var(--border);
+  position: relative;
+}
+.ep-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ep-photo .initial {
+  font-family: 'Playfair Display', serif; font-size: 40px; color: var(--gold);
+}
+.ep-photo-actions { display: flex; gap: 10px; }
+.ep-photo-btn {
+  font-size: 12px; letter-spacing: 0.06em;
+  background: rgba(212,175,106,0.08); color: var(--gold);
+  padding: 8px 14px; border-radius: 20px;
+  border: 1px solid var(--border);
+}
+.ep-photo-btn.danger { color: #ef6969; background: rgba(239,105,105,0.08); border-color: rgba(239,105,105,0.2); }
+.ep-field { margin-bottom: 18px; }
+.ep-label {
+  display: block; font-size: 11px; letter-spacing: 0.12em;
+  color: var(--text-mute); text-transform: uppercase;
+  margin-bottom: 6px; font-weight: 600;
+}
+.ep-input, .ep-select, .ep-textarea {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-family: inherit; font-size: 14px;
+  outline: none;
+  -webkit-user-select: text; user-select: text;
+}
+.ep-input:focus, .ep-select:focus, .ep-textarea:focus {
+  border-color: var(--border);
+}
+.ep-textarea { min-height: 80px; resize: vertical; }
+.ep-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ep-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.ep-chip {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border-soft);
+  color: var(--text-dim);
+  padding: 7px 12px; border-radius: 20px;
+  font-size: 12px; cursor: pointer;
+  user-select: none;
+}
+.ep-chip.active {
+  background: rgba(212,175,106,0.12);
+  border-color: var(--border);
+  color: var(--gold);
+}
+.ep-hint {
+  font-size: 11px; color: var(--text-mute); margin-top: 4px;
+}
+.ep-toast {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom) + 24px);
+  left: 50%; transform: translateX(-50%);
+  background: rgba(20,14,10,0.95);
+  color: var(--text); padding: 10px 18px;
+  border-radius: 20px; font-size: 13px;
+  border: 1px solid var(--border-soft);
+  z-index: 9999;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.2s;
+}
+.ep-toast.show { opacity: 1; }
+
+.empty-catalog {
+  padding: 80px 24px;
+  text-align: center;
+}
+.empty-catalog-icon {
+  width: 60px; height: 60px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  background: rgba(212,175,106,0.08);
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+}
+.empty-catalog-icon svg { width: 28px; height: 28px; }
+.empty-catalog-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  margin-bottom: 6px;
+}
+.empty-catalog-text {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+/* =========== CHAT VAZIO (cliente novo) ============ */
+.chat-empty {
+  padding: 80px 24px;
+  text-align: center;
+}
+.chat-empty-icon {
+  width: 60px; height: 60px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: rgba(212,175,106,0.08);
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+}
+.chat-empty-icon svg { width: 28px; height: 28px; }
+.chat-empty-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+.chat-empty-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.chat-empty-text {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+/* =========== BANNER COMPLETAR PERFIL ============ */
+.profile-complete-banner {
+  margin: 16px 18px;
+  padding: 16px 18px;
+  background: linear-gradient(135deg, rgba(212,175,106,0.12), rgba(212,175,106,0.06));
+  border: 1px solid rgba(212,175,106,0.28);
+  border-radius: 16px;
+  display: none; /* Controlado via JS */
+}
+.pcb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.pcb-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  letter-spacing: 0.02em;
+}
+.pcb-pct {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.pcb-bar {
+  height: 4px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.pcb-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold-deep), var(--gold-soft));
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(.4,.2,.2,1);
+}
+.pcb-items {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pcb-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.pcb-item.done { color: var(--gold-soft); }
+.pcb-item svg { width: 14px; height: 14px; flex-shrink: 0; }
+.pcb-btn {
+  width: 100%;
+  padding: 12px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* =========== PERFIL (corrigido!) ============ */
+.profile-hero {
+  position: relative;
+  height: 420px;
+  width: 100%;
+  overflow: hidden;
+}
+.profile-hero-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at top right, rgba(212,175,106,0.28), transparent 55%),
+    linear-gradient(135deg, #1a0f08 0%, #0a0706 65%, var(--bg-0) 100%);
+}
+.profile-hero-initial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: 'Playfair Display', serif;
+  font-weight: 300;
+  font-size: 220px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: rgba(255,255,255,0.06);
+  user-select: none;
+  padding-bottom: 40px;
+}
+.profile-hero-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 45%, rgba(5,3,5,0.7) 75%, var(--bg-0) 100%);
+}
+
+.profile-edit-btn {
+  position: absolute;
+  top: calc(20px + env(safe-area-inset-top));
+  right: 16px;
+  width: 38px; height: 38px;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.profile-edit-btn svg { width: 15px; height: 15px; }
+
+.profile-identity {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2;
+}
+.profile-name {
+  font-family: 'Playfair Display', serif;
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.profile-name .age {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 22px;
+  color: var(--text-dim);
+  font-weight: 400;
+}
+.profile-loc {
+  font-size: 13px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.profile-loc svg { width: 12px; height: 12px; color: var(--gold); }
+
+.profile-body {
+  padding: 24px 22px 20px;
+}
+
+.profile-bio {
+  position: relative;
+  padding-left: 14px;
+  margin-bottom: 22px;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 17px;
+  line-height: 1.5;
+  color: #d8d3c8;
+}
+.profile-bio::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 4px;
+  width: 2px;
+  height: calc(100% - 8px);
+  background: linear-gradient(180deg, var(--gold), transparent);
+  border-radius: 2px;
+}
+.profile-bio.empty {
+  color: var(--text-mute);
+  font-style: normal;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+}
+
+.profile-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+.profile-chip {
+  padding: 7px 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.cta-vip {
+  position: relative;
+  padding: 14px 16px 14px 68px;
+  background: linear-gradient(135deg, rgba(212,175,106,0.15), rgba(212,175,106,0.05));
+  border: 1.5px solid var(--gold);
+  border-radius: 18px;
+  box-shadow: 0 0 30px rgba(212,175,106,0.15);
+  animation: pulse 2.2s ease-in-out infinite;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 28px;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 30px rgba(212,175,106,0.15); }
+  50% { box-shadow: 0 0 45px rgba(212,175,106,0.35); }
+}
+.cta-vip-star {
+  position: absolute;
+  left: 12px; top: 50%;
+  transform: translateY(-50%);
+  width: 44px; height: 44px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #0a0706;
+}
+.cta-vip-star svg { width: 18px; height: 18px; }
+.cta-vip-text .title {
+  font-family: 'Playfair Display', serif;
+  font-size: 17px;
+  color: var(--gold-soft);
+  margin-bottom: 2px;
+}
+.cta-vip-text .sub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.cta-vip-text .sub b { color: var(--text); font-weight: 700; }
+.cta-vip-arrow {
+  width: 32px; height: 32px;
+  background: var(--gold);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #0a0706;
+  flex-shrink: 0;
+}
+.cta-vip-arrow svg { width: 14px; height: 14px; }
+
+.section-title {
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refer-card {
+  display: flex;
+  padding: 11px 14px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  margin: 20px auto 26px;
+  align-items: center;
+  gap: 10px;
+  max-width: 320px;
+  width: fit-content;
+}
+.refer-icon {
+  width: 30px; height: 30px;
+  background: rgba(212,175,106,0.08);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: var(--gold);
+  flex-shrink: 0;
+}
+.refer-icon svg { width: 14px; height: 14px; }
+.refer-text {
+  flex: 1;
+  text-align: left;
+}
+.refer-text .title { font-size: 13px; font-weight: 600; }
+.refer-text .sub { font-size: 10px; color: var(--text-mute); margin-top: 1px; }
+.refer-arrow { color: var(--text-mute); }
+.refer-arrow svg { width: 13px; height: 13px; }
+
+.logout-btn {
+  display: block;
+  margin: 24px auto 12px;
+  font-size: 12px;
+  color: var(--text-mute);
+  letter-spacing: 0.08em;
+  padding: 8px 16px;
+}
+
+/* =========== TOPBAR GLOBAL (marca + moedas) ============ */
+.global-topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 800;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  padding-top: env(safe-area-inset-top);
+  height: calc(50px + env(safe-area-inset-top));
+  background: rgba(5,3,5,0.90);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border-soft);
+}
+.gt-brand {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.gt-brand .l-italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+}
+.gt-coins {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(212,175,106,0.10);
+  border: 1px solid rgba(212,175,106,0.28);
+  border-radius: 999px;
+  padding: 5px 12px 5px 7px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.gt-coins:active { background: rgba(212,175,106,0.18); }
+.gt-coin-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd700, #d4a017);
+  border: 1.5px solid #b8903f;
+  box-shadow: 0 2px 8px rgba(212,175,106,0.5), inset 0 1px 2px rgba(255,255,255,0.45);
+  display: grid; place-items: center;
+  color: #6b3a00;
+  font-size: 11px;
+  font-weight: 900;
+  flex-shrink: 0;
+  font-family: serif;
+}
+.gt-coin-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  font-variant-numeric: tabular-nums;
+  min-width: 18px;
+}
+
+/* =========== BANNER PWA ============ */
+.pwa-banner {
+  position: fixed;
+  /* flutua logo abaixo da topbar — mas NÃO empurra o conteúdo */
+  top: calc(56px + env(safe-area-inset-top));
+  left: 12px; right: 12px;
+  z-index: 799;
+  background: linear-gradient(135deg, rgba(20,13,7,0.97), rgba(14,11,16,0.97));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  transform: translateY(0);
+  transition: transform 0.35s cubic-bezier(0.32,0.72,0,1), opacity 0.35s;
+}
+.pwa-banner.hidden { transform: translateY(-140%); opacity: 0; pointer-events: none; }
+.pwa-banner-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  border-radius: 9px;
+  display: grid; place-items: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 18px;
+  color: #0a0706;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.pwa-banner-text { flex: 1; }
+.pwa-banner-text .title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+.pwa-banner-text .sub { font-size: 11px; color: var(--text-mute); line-height: 1.4; }
+.pwa-banner-install {
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  flex-shrink: 0;
+  font-family: 'Manrope', sans-serif;
+  white-space: nowrap;
+}
+.pwa-banner-dismiss {
+  background: none; border: none;
+  color: var(--text-mute);
+  width: 26px; height: 26px;
+  display: grid; place-items: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.pwa-banner-dismiss svg { width: 14px; height: 14px; }
+
+/* iPhone PWA modal */
+.pwa-iphone-modal {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 4000;
+  background: rgba(5,3,5,0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  align-items: flex-end;
+  justify-content: center;
+}
+.pwa-iphone-modal.open { display: flex; }
+.pwa-iphone-sheet {
+  width: 100%;
+  background: var(--bg-1);
+  border: 1px solid var(--border-soft);
+  border-radius: 24px 24px 0 0;
+  padding: 24px 22px calc(24px + env(safe-area-inset-bottom));
+}
+.pwa-iphone-handle {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.15);
+  border-radius: 2px;
+  margin: -10px auto 18px;
+}
+.pwa-iphone-title { font-family: 'Playfair Display', serif; font-size: 20px; text-align: center; margin-bottom: 6px; }
+.pwa-iphone-sub { font-size: 13px; color: var(--text-dim); text-align: center; margin-bottom: 22px; line-height: 1.5; }
+.pwa-iphone-steps { display: flex; flex-direction: column; gap: 14px; margin-bottom: 22px; }
+.pwa-iphone-step { display: flex; align-items: center; gap: 12px; }
+.pwa-iphone-step-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: rgba(212,175,106,0.15);
+  border: 1px solid var(--border);
+  color: var(--gold);
+  font-weight: 700; font-size: 13px;
+  display: grid; place-items: center;
+  flex-shrink: 0;
+}
+.pwa-iphone-step-text { font-size: 13px; color: var(--text); line-height: 1.4; }
+.pwa-iphone-step-text b { color: var(--gold-soft); }
+.pwa-iphone-close {
+  width: 100%; padding: 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-soft);
+  border-radius: 12px;
+  color: var(--text-dim); font-size: 14px; cursor: pointer;
+  font-family: 'Manrope', sans-serif;
+}
+
+/* =========== ABAS WATCH ============ */
+.watch-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 14px 16px 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.watch-tabs::-webkit-scrollbar { display: none; }
+.watch-tab-btn {
+  flex-shrink: 0;
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--border-soft);
+  background: rgba(255,255,255,0.03);
+  color: var(--text-dim);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Manrope', sans-serif;
+}
+.watch-tab-btn.active {
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border-color: transparent;
+  box-shadow: 0 2px 10px rgba(212,175,106,0.3);
+}
+
+.watch-sub-content { display: none; }
+.watch-sub-content.active { display: block; animation: fadeIn 0.2s ease-out; }
+
+/* =========== LIVE GRID (2 colunas) ============ */
+.live-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 14px 16px;
+}
+.lg-card {
+  position: relative;
+  aspect-ratio: 9/14;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lg-card:active { transform: scale(0.97); }
+.lg-thumb {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.lg-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.2) 0%, transparent 35%, transparent 50%, rgba(0,0,0,0.85) 100%);
+}
+.lg-live-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  background: #e53e3e;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  padding: 3px 7px;
+  border-radius: 5px;
+  display: flex; align-items: center; gap: 3px;
+}
+.lg-live-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: #fff;
+  animation: pulse-white 1.4s ease-in-out infinite;
+}
+.lg-card-info {
+  position: absolute;
+  bottom: 8px; left: 10px; right: 10px;
+}
+.lg-card-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+}
+.lg-card-viewers {
+  font-size: 10px;
+  color: rgba(255,255,255,0.75);
+  display: flex; align-items: center; gap: 3px;
+}
+.lg-card-viewers svg { width: 10px; height: 10px; }
+
+/* Lock overlay (conteúdo premium) */
+.lg-lock-overlay {
+  position: absolute; inset: 0;
+  background: rgba(5,3,5,0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.lg-lock-icon {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: rgba(212,175,106,0.15);
+  border: 1.5px solid var(--gold);
+  display: grid; place-items: center;
+  color: var(--gold);
+}
+.lg-lock-icon svg { width: 16px; height: 16px; }
+.lg-lock-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  letter-spacing: 0.08em;
+}
+
+/* =========== STORIES ============ */
+.stories-row {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.stories-row::-webkit-scrollbar { display: none; }
+.story-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.story-ring {
+  width: 62px; height: 62px;
+  border-radius: 50%;
+  padding: 2.5px;
+  background: linear-gradient(135deg, #22c55e, #16a34a);
+}
+.story-ring.seen { background: rgba(255,255,255,0.14); }
+.story-avatar {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid var(--bg-0);
+  background: var(--bg-2);
+}
+.story-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.story-name {
+  font-size: 10px;
+  color: var(--text-dim);
+  text-align: center;
+  max-width: 62px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-mute);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 12px 18px 6px;
+}
+.chat-divider {
+  height: 1px;
+  background: var(--border-soft);
+  margin: 0 18px;
+}
+
+/* Conversa bloqueada (FREE) */
+.locked-conv {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-soft);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  filter: blur(1.5px);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.locked-conv-wrapper {
+  position: relative;
+  cursor: pointer;
+}
+.locked-conv-vip {
+  position: absolute;
+  inset: 0;
+  background: rgba(5,3,5,0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  z-index: 2;
+  cursor: pointer;
+}
+.locked-conv-vip svg { width: 14px; height: 14px; color: var(--gold); }
+.locked-conv-vip span {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  letter-spacing: 0.06em;
+}
+
+/* =========== LIVE FOOTER (4 botões de ação) ============ */
+.live-actions-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 4px;
+}
+.live-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  cursor: pointer;
+  background: none;
+  border: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.live-action-btn:active .live-action-icon { transform: scale(0.92); }
+.live-action-icon {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  transition: transform 0.12s;
+}
+.live-action-icon.comment { background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,255,255,0.2); }
+.live-action-icon.message { background: rgba(37,211,102,0.18); border: 1.5px solid rgba(37,211,102,0.35); }
+.live-action-icon.share { background: rgba(96,165,250,0.18); border: 1.5px solid rgba(96,165,250,0.35); }
+.live-action-icon.gift { background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(245,101,101,0.18)); border: 1.5px solid rgba(251,191,36,0.4); }
+.live-action-icon svg { width: 20px; height: 20px; }
+.live-action-label {
+  font-size: 10px;
+  color: rgba(255,255,255,0.75);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+/* =========== PAINEL DE PRESENTES ============ */
+.gift-panel {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  z-index: 2100;
+  background: linear-gradient(180deg, rgba(18,12,8,0.99), #0e0b10 100%);
+  border-top: 1px solid var(--border);
+  border-radius: 24px 24px 0 0;
+  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  transform: translateY(100%);
+  transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 -20px 60px rgba(0,0,0,0.8);
+}
+.gift-panel.open { transform: translateY(0); }
+.gift-panel-handle {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.12);
+  border-radius: 2px;
+  margin: 14px auto 18px;
+}
+.gift-panel-title { font-family: 'Playfair Display', serif; font-size: 18px; margin-bottom: 4px; }
+.gift-panel-sub {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-coins-badge {
+  display: flex; align-items: center; gap: 4px;
+  background: rgba(212,175,106,0.10);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+.gp-coin-dot {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd700, #d4a017);
+  border: 1px solid #b8903f;
+  flex-shrink: 0;
+}
+.gift-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.gift-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1.5px solid var(--border-soft);
+  cursor: pointer;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.gift-item:active { transform: scale(0.94); }
+.gift-item.selected { border-color: var(--gold); background: rgba(212,175,106,0.10); }
+.gift-emoji { font-size: 24px; }
+.gift-name { font-size: 9px; color: var(--text-dim); text-align: center; font-weight: 600; }
+.gift-price {
+  font-size: 10px;
+  color: var(--gold);
+  font-weight: 700;
+  display: flex; align-items: center; gap: 2px;
+}
+.gift-price-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd700, #d4a017);
+  border: 1px solid #b8903f;
+  flex-shrink: 0;
+}
+.gift-send-btn {
+  width: 100%;
+  padding: 15px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(251,191,36,0.3);
+}
+.gift-backdrop {
+  position: fixed; inset: 0;
+  z-index: 2099;
+  background: transparent;
+  display: none;
+}
+.gift-backdrop.open { display: block; }
+
+/* =========== MODAL: CHAMADA ENTRANDO ============ */
+.call-incoming-modal {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 5000;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.call-incoming-modal.open { display: flex; animation: fadeIn 0.35s; }
+
+/* Foto de fundo desfocada */
+.call-incoming-bg {
+  position: absolute; inset: 0;
+  background-size: cover;
+  background-position: center top;
+  filter: blur(18px) brightness(0.35);
+  transform: scale(1.1);
+  z-index: 0;
+}
+
+/* Card centralizado (sem borda, sem bg sólido — flutua sobre a foto) */
+.call-incoming-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 0 0 calc(env(safe-area-inset-bottom) + 48px);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.call-avatar-wrap {
+  position: relative;
+  width: 100px; height: 100px;
+  margin: 0 auto 18px;
+}
+.call-avatar-ring {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  padding: 3px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  position: relative;
+}
+.call-avatar-ring::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(212,175,106,0.3);
+  animation: callRing 1.8s ease-out infinite;
+  pointer-events: none;
+}
+.call-avatar-ring::after {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  border-radius: 50%;
+  border: 2px solid rgba(212,175,106,0.15);
+  animation: callRing 1.8s ease-out infinite 0.5s;
+  pointer-events: none;
+}
+@keyframes callRing {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+.call-avatar-img {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid var(--bg-0);
+  background: var(--bg-2);
+}
+.call-avatar-img img { width: 100%; height: 100%; object-fit: cover; }
+.call-status {
+  font-size: 12px;
+  font-weight: 600;
+  color: #22c55e;
+  letter-spacing: 0.12em;
+  margin-bottom: 8px;
+  animation: blink 1.4s infinite;
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+.call-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 500;
+  margin-bottom: 4px;
+  color: var(--text);
+}
+.call-subtitle { font-size: 13px; color: var(--text-dim); margin-bottom: 38px; }
+.call-actions { display: flex; justify-content: center; gap: 40px; align-items: center; }
+.call-btn-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.call-btn-label { font-size: 11px; color: var(--text-mute); }
+.call-btn-decline {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: #e53e3e;
+  border: none;
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(229,62,62,0.4);
+  transition: transform 0.15s;
+}
+.call-btn-decline:active { transform: scale(0.92); }
+.call-btn-decline svg { width: 26px; height: 26px; stroke: #fff; fill: none; }
+.call-btn-accept {
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: none;
+  display: grid; place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+  transition: transform 0.15s;
+  animation: acceptPulse 1.8s ease-out infinite;
+}
+@keyframes acceptPulse {
+  0% { box-shadow: 0 6px 20px rgba(34,197,94,0.4), 0 0 0 0 rgba(34,197,94,0.4); }
+  70% { box-shadow: 0 6px 20px rgba(34,197,94,0.4), 0 0 0 16px rgba(34,197,94,0); }
+  100% { box-shadow: 0 6px 20px rgba(34,197,94,0.4), 0 0 0 0 rgba(34,197,94,0); }
+}
+.call-btn-accept:active { transform: scale(0.92); }
+.call-btn-accept svg { width: 26px; height: 26px; stroke: #fff; fill: none; }
+
+/* Ajuste: profile-hero ignora o padding-top do scroll-area (sangra até o topo da tela) */
+.tab-content[data-tab="profile"] .profile-hero {
+  margin-top: calc(-50px - env(safe-area-inset-top));
+  height: calc(420px + 50px + env(safe-area-inset-top));
+}
+.tab-content[data-tab="profile"] .profile-edit-btn {
+  top: calc(70px + env(safe-area-inset-top));
+}
+
+/* Referral redesign — tabela */
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+}
+.ref-table thead th {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-mute);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.ref-table thead th:last-child { text-align: right; }
+.ref-table tbody tr {
+  border-bottom: 1px solid var(--border-soft);
+  transition: background 0.15s;
+}
+.ref-table tbody tr:last-child { border-bottom: none; }
+.ref-table tbody td {
+  padding: 13px 0;
+  font-size: 14px;
+  color: var(--text);
+  vertical-align: middle;
+}
+.ref-table tbody td:last-child {
+  text-align: right;
+  font-weight: 700;
+  color: var(--gold-soft);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.ref-table-coin {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffd700, #d4a017);
+  border: 1px solid #b8903f;
+  flex-shrink: 0;
+}
+.ref-table-milestone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ref-table-icon {
+  width: 28px; height: 28px;
+  border-radius: 8px;
+  background: rgba(212,175,106,0.08);
+  display: grid; place-items: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.ref-table-label { font-size: 14px; color: var(--text); }
+.ref-table-sub { font-size: 11px; color: var(--text-mute); }
+
+/* =========== STORY VIEWER ============ */
+.story-viewer {
+  display: none;
+  position: fixed; inset: 0;
+  z-index: 6000;
+  background: #000;
+  flex-direction: column;
+}
+.story-viewer.open { display: flex; animation: fadeIn 0.2s; }
+.story-viewer-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.story-viewer-gradient {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg,
+    rgba(0,0,0,0.55) 0%,
+    transparent 25%,
+    transparent 60%,
+    rgba(0,0,0,0.85) 100%);
+}
+.story-viewer-header {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: calc(env(safe-area-inset-top) + 14px) 16px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 2;
+}
+.story-progress-bar {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 6px);
+  left: 10px; right: 10px;
+  height: 2px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.story-progress-fill {
+  height: 100%;
+  background: #fff;
+  border-radius: 2px;
+  width: 0%;
+  transition: width 5s linear;
+}
+.sv-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2px solid #fff;
+  flex-shrink: 0;
+}
+.sv-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.sv-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+}
+.sv-time { font-size: 11px; color: rgba(255,255,255,0.6); }
+.sv-close {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.4);
+  border: none; color: #fff;
+  display: grid; place-items: center;
+  cursor: pointer; flex-shrink: 0;
+}
+.sv-close svg { width: 18px; height: 18px; }
+.story-viewer-footer {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 2;
+}
+.sv-reply-input {
+  flex: 1;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 999px;
+  padding: 12px 18px;
+  color: #fff;
+  font-size: 14px;
+  font-family: 'Manrope', sans-serif;
+  outline: none;
+  -webkit-user-select: text; user-select: text;
+}
+.sv-reply-input::placeholder { color: rgba(255,255,255,0.5); }
+.sv-msg-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #25d366, #128c7e);
+  border: none; color: #fff;
+  display: grid; place-items: center;
+  cursor: pointer; flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(37,211,102,0.4);
+}
+.sv-msg-btn svg { width: 20px; height: 20px; }
+
+/* Loader */
+.loading {
+  position: fixed;
+  inset: 0;
+  background: var(--bg-0);
+  display: grid;
+  place-items: center;
+  z-index: 9999;
+  transition: opacity 0.4s;
+}
+.loading.hidden { opacity: 0; pointer-events: none; }
+.loading-spinner {
+  width: 36px; height: 36px;
+  border: 3px solid rgba(212,175,106,0.2);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="loading" id="loading">
+  <div class="loading-spinner"></div>
+</div>
+
+<!-- ========== TOPBAR GLOBAL FIXO ========== -->
+<div class="global-topbar" id="globalTopbar">
+  <div class="gt-brand"><span class="l-italic">L</span>VIP</div>
+  <div class="gt-coins" id="gtCoins" onclick="openPaywall()">
+    <div class="gt-coin-icon">◈</div>
+    <span class="gt-coin-val" id="coinsDisplay">20</span>
+  </div>
+</div>
+
+<!-- ========== BANNER PWA ========== -->
+<div class="pwa-banner hidden" id="pwaBanner">
+  <div class="pwa-banner-icon"><span class="l-italic" style="font-family:'Cormorant Garamond',serif;font-style:italic;">L</span>VIP</div>
+  <div class="pwa-banner-text">
+    <div class="title">Instalar o LVIP</div>
+    <div class="sub" id="pwaBannerSub">Acesso rápido na sua tela</div>
+  </div>
+  <button class="pwa-banner-install" id="pwaBannerBtn">Instalar</button>
+  <button class="pwa-banner-dismiss" onclick="dismissPwaBanner()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+</div>
+
+<!-- ========== MODAL PWA iPhone ========== -->
+<div class="pwa-iphone-modal" id="pwaIphoneModal">
+  <div class="pwa-iphone-sheet">
+    <div class="pwa-iphone-handle"></div>
+    <div class="pwa-iphone-title">Instalar o LVIP</div>
+    <div class="pwa-iphone-sub">Adicione à tela inicial para acesso instantâneo, como um app.</div>
+    <div class="pwa-iphone-steps">
+      <div class="pwa-iphone-step">
+        <div class="pwa-iphone-step-num">1</div>
+        <div class="pwa-iphone-step-text">Toque no ícone de <b>Compartilhar</b> (quadrado com seta) na barra do Safari</div>
+      </div>
+      <div class="pwa-iphone-step">
+        <div class="pwa-iphone-step-num">2</div>
+        <div class="pwa-iphone-step-text">Role pra baixo e toque em <b>"Adicionar à Tela de Início"</b></div>
+      </div>
+      <div class="pwa-iphone-step">
+        <div class="pwa-iphone-step-num">3</div>
+        <div class="pwa-iphone-step-text">Toque em <b>Adicionar</b> — pronto! O LVIP aparece na sua tela</div>
+      </div>
+    </div>
+    <button class="pwa-iphone-close" onclick="document.getElementById('pwaIphoneModal').classList.remove('open')">Entendi</button>
+  </div>
+</div>
+
+<div class="app">
+
+  <div class="scroll-area">
+
+    <!-- ========== TAB: CHAT (primeira aba) ========== -->
+    <div class="tab-content" data-tab="chat">
+
+      <!-- Stories estilo Instagram close friends -->
+      <div class="stories-row">
+        <div class="story-item" onclick="openStory('1','Isabela Santos','https://picsum.photos/seed/isabela/200/200')">
+          <div class="story-ring"><div class="story-avatar"><img src="https://picsum.photos/seed/isabela/200/200" alt="Isabela" loading="lazy"></div></div>
+          <div class="story-name">Isabela</div>
+        </div>
+        <div class="story-item" onclick="openStory('2','Fernanda Lima','https://picsum.photos/seed/fernanda/200/200')">
+          <div class="story-ring"><div class="story-avatar"><img src="https://picsum.photos/seed/fernanda/200/200" alt="Fernanda" loading="lazy"></div></div>
+          <div class="story-name">Fernanda</div>
+        </div>
+        <div class="story-item" onclick="openStory('3','Letícia Rocha','https://picsum.photos/seed/leticia/200/200')">
+          <div class="story-ring"><div class="story-avatar"><img src="https://picsum.photos/seed/leticia/200/200" alt="Letícia" loading="lazy"></div></div>
+          <div class="story-name">Letícia</div>
+        </div>
+        <div class="story-item" onclick="openPaywall()">
+          <div class="story-ring" style="background:linear-gradient(135deg,rgba(212,175,106,0.5),rgba(212,175,106,0.2));"><div class="story-avatar"><img src="https://picsum.photos/seed/amanda99/200/200" alt="Amanda" loading="lazy" style="filter:blur(3px);"></div></div>
+          <div class="story-name">Amanda</div>
+        </div>
+        <div class="story-item" onclick="openPaywall()">
+          <div class="story-ring" style="background:linear-gradient(135deg,rgba(212,175,106,0.5),rgba(212,175,106,0.2));"><div class="story-avatar"><img src="https://picsum.photos/seed/julia77/200/200" alt="Júlia" loading="lazy" style="filter:blur(3px);"></div></div>
+          <div class="story-name">Júlia</div>
+        </div>
+        <div class="story-item" onclick="openPaywall()">
+          <div class="story-ring" style="background:linear-gradient(135deg,rgba(212,175,106,0.5),rgba(212,175,106,0.2));"><div class="story-avatar"><img src="https://picsum.photos/seed/bianca44/200/200" alt="Bianca" loading="lazy" style="filter:blur(3px);"></div></div>
+          <div class="story-name">Bianca</div>
+        </div>
+      </div>
+
+      <div class="chat-divider"></div>
+      <div class="chat-section-label">Mensagens</div>
+
+      <!-- Modelos fixas (fictícias) -->
+      <div class="model-convs" id="modelConvList">
+        <div class="model-conv-item" onclick="openModelChat('1','Isabela Santos','https://picsum.photos/seed/isabela/200/200')">
+          <div class="model-conv-avatar-wrap">
+            <div class="model-conv-avatar"><img src="https://picsum.photos/seed/isabela/200/200" alt="Isabela"></div>
+            <div class="model-conv-online"></div>
+          </div>
+          <div class="model-conv-info">
+            <div class="model-conv-name">Isabela Santos</div>
+            <div class="model-conv-preview">Oi, tô aqui te esperando... 😏</div>
+          </div>
+          <div class="model-conv-right">
+            <div class="model-conv-time">agora</div>
+            <div class="model-conv-badge">1</div>
+          </div>
+        </div>
+
+        <div class="model-conv-item" onclick="openModelChat('2','Fernanda Lima','https://picsum.photos/seed/fernanda/200/200')">
+          <div class="model-conv-avatar-wrap">
+            <div class="model-conv-avatar"><img src="https://picsum.photos/seed/fernanda/200/200" alt="Fernanda"></div>
+            <div class="model-conv-online"></div>
+          </div>
+          <div class="model-conv-info">
+            <div class="model-conv-name">Fernanda Lima</div>
+            <div class="model-conv-preview">Você sumiu... pensei que fosse falar comigo 🥺</div>
+          </div>
+          <div class="model-conv-right">
+            <div class="model-conv-time">2min</div>
+            <div class="model-conv-badge">3</div>
+          </div>
+        </div>
+
+        <div class="model-conv-item" onclick="openModelChat('3','Letícia Rocha','https://picsum.photos/seed/leticia/200/200')">
+          <div class="model-conv-avatar-wrap">
+            <div class="model-conv-avatar"><img src="https://picsum.photos/seed/leticia/200/200" alt="Letícia"></div>
+            <div class="model-conv-online"></div>
+          </div>
+          <div class="model-conv-info">
+            <div class="model-conv-name">Letícia Rocha</div>
+            <div class="model-conv-preview">Manda mensagem, não tenha vergonha 😘</div>
+          </div>
+          <div class="model-conv-right">
+            <div class="model-conv-time">5min</div>
+            <div class="model-conv-badge">2</div>
+          </div>
+        </div>
+
+        <!-- Conversas bloqueadas (VIP) -->
+        <div class="locked-conv-wrapper" onclick="openPaywall()">
+          <div class="locked-conv">
+            <div class="model-conv-avatar-wrap">
+              <div class="model-conv-avatar"><img src="https://picsum.photos/seed/amanda99/200/200" alt=""></div>
+              <div class="model-conv-online"></div>
+            </div>
+            <div class="model-conv-info">
+              <div class="model-conv-name">Amanda Costa</div>
+              <div class="model-conv-preview">Você viu meu story? 🔥</div>
+            </div>
+            <div class="model-conv-right">
+              <div class="model-conv-time">7min</div>
+              <div class="model-conv-badge">4</div>
+            </div>
+          </div>
+          <div class="locked-conv-vip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>VIP</span>
+          </div>
+        </div>
+
+        <div class="locked-conv-wrapper" onclick="openPaywall()">
+          <div class="locked-conv">
+            <div class="model-conv-avatar-wrap">
+              <div class="model-conv-avatar"><img src="https://picsum.photos/seed/julia77/200/200" alt=""></div>
+              <div class="model-conv-online"></div>
+            </div>
+            <div class="model-conv-info">
+              <div class="model-conv-name">Júlia Mendes</div>
+              <div class="model-conv-preview">Te mando uma foto? 📸</div>
+            </div>
+            <div class="model-conv-right">
+              <div class="model-conv-time">14min</div>
+              <div class="model-conv-badge">2</div>
+            </div>
+          </div>
+          <div class="locked-conv-vip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>VIP</span>
+          </div>
+        </div>
+
+        <div class="locked-conv-wrapper" onclick="openPaywall()">
+          <div class="locked-conv">
+            <div class="model-conv-avatar-wrap">
+              <div class="model-conv-avatar"><img src="https://picsum.photos/seed/bianca44/200/200" alt=""></div>
+            </div>
+            <div class="model-conv-info">
+              <div class="model-conv-name">Bianca Oliveira</div>
+              <div class="model-conv-preview">Oi ❤️ tô com saudade</div>
+            </div>
+            <div class="model-conv-right">
+              <div class="model-conv-time">1h</div>
+              <div class="model-conv-badge">1</div>
+            </div>
+          </div>
+          <div class="locked-conv-vip">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>VIP</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== TAB: ASSISTIR (segunda aba — central) ========== -->
+    <div class="tab-content active" data-tab="watch">
+
+      <!-- 3 abas de categoria -->
+      <div class="watch-tabs">
+        <button class="watch-tab-btn active" data-wtab="live" onclick="switchWatchTab('live',this)">Ao Vivo</button>
+        <button class="watch-tab-btn" data-wtab="plus18" onclick="switchWatchTab('plus18',this)">+18</button>
+        <button class="watch-tab-btn" data-wtab="near" onclick="switchWatchTab('near',this)">Próximas a você</button>
+      </div>
+
+      <!-- SUB-TAB: AO VIVO (gratuito) -->
+      <div class="watch-sub-content active" id="wt-live">
+        <div class="live-grid">
+          <!-- Card 1 -->
+          <div class="lg-card" onclick="openLive('Isabela Santos','https://picsum.photos/seed/isabela_live/400/700','2.341')">
+            <img class="lg-thumb" src="https://picsum.photos/seed/isabela_live/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info">
+              <div class="lg-card-name">Isabela Santos</div>
+              <div class="lg-card-viewers">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                2.341
+              </div>
+            </div>
+          </div>
+          <!-- Card 2 -->
+          <div class="lg-card" onclick="openLive('Fernanda Lima','https://picsum.photos/seed/fernanda_live/400/700','1.892')">
+            <img class="lg-thumb" src="https://picsum.photos/seed/fernanda_live/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info">
+              <div class="lg-card-name">Fernanda Lima</div>
+              <div class="lg-card-viewers">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                1.892
+              </div>
+            </div>
+          </div>
+          <!-- Card 3 -->
+          <div class="lg-card" onclick="openLive('Letícia Rocha','https://picsum.photos/seed/leticia_live/400/700','987')">
+            <img class="lg-thumb" src="https://picsum.photos/seed/leticia_live/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info">
+              <div class="lg-card-name">Letícia Rocha</div>
+              <div class="lg-card-viewers">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                987
+              </div>
+            </div>
+          </div>
+          <!-- Card 4 -->
+          <div class="lg-card" onclick="openLive('Amanda Costa','https://picsum.photos/seed/amanda_live/400/700','3.102')">
+            <img class="lg-thumb" src="https://picsum.photos/seed/amanda_live/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info">
+              <div class="lg-card-name">Amanda Costa</div>
+              <div class="lg-card-viewers">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+                3.102
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cat-grid" id="catGrid" style="display:none;"></div>
+      </div>
+
+      <!-- SUB-TAB: +18 (bloqueado para FREE) -->
+      <div class="watch-sub-content" id="wt-plus18">
+        <div class="live-grid">
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/hot1/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info"><div class="lg-card-name">Carolina R.</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/hot2/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info"><div class="lg-card-name">Mariana V.</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/hot3/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-card-info"><div class="lg-card-name">Priya M.</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/hot4/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-card-info"><div class="lg-card-name">Valentina S.</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-TAB: PRÓXIMAS A VOCÊ (bloqueado) -->
+      <div class="watch-sub-content" id="wt-near">
+        <div class="live-grid">
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/near1/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-live-badge"><div class="lg-live-dot"></div>AO VIVO</div>
+            <div class="lg-card-info"><div class="lg-card-name">Aqui perto</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/near2/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-card-info"><div class="lg-card-name">Aqui perto</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/near3/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-card-info"><div class="lg-card-name">Aqui perto</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+          <div class="lg-card" onclick="openPaywall()">
+            <img class="lg-thumb" src="https://picsum.photos/seed/near4/400/700" alt="" loading="lazy">
+            <div class="lg-overlay"></div>
+            <div class="lg-card-info"><div class="lg-card-name">Aqui perto</div></div>
+            <div class="lg-lock-overlay">
+              <div class="lg-lock-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+              <div class="lg-lock-label">VIP</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========== TAB: PERFIL ========== -->
+    <div class="tab-content" data-tab="profile">
+      <div class="profile-hero">
+        <div class="profile-hero-bg" id="profileHeroBg"></div>
+        <div class="profile-hero-initial" id="profileInitial">?</div>
+        <div class="profile-hero-overlay"></div>
+        <button class="profile-edit-btn" id="btnOpenEditProfile" aria-label="Editar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        </button>
+        <div class="profile-identity">
+          <div class="profile-name">
+            <span id="profileName">—</span>
+            <span class="age" id="profileAge"></span>
+          </div>
+          <div class="profile-loc" id="profileLoc" style="display:none;">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+            <span id="profileLocText"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-body">
+
+        <!-- Banner de completar perfil (exibido via JS quando há campos faltando) -->
+        <div class="profile-complete-banner" id="profileCompleteBanner">
+          <div class="pcb-top">
+            <span class="pcb-label">Complete seu perfil</span>
+            <span class="pcb-pct" id="pcbPct">0%</span>
+          </div>
+          <div class="pcb-bar"><div class="pcb-fill" id="pcbFill" style="width:0%"></div></div>
+          <div class="pcb-items" id="pcbItems"></div>
+          <button class="pcb-btn" onclick="document.getElementById('btnOpenEditProfile').click()">
+            Completar agora →
+          </button>
+        </div>
+
+        <div class="profile-bio" id="profileBio">
+          Sua bio aparecerá aqui.
+        </div>
+
+        <div class="profile-chips" id="profileChips"></div>
+
+        <button class="cta-vip" onclick="openPaywall()">
+          <div class="cta-vip-star">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+          </div>
+          <div class="cta-vip-text">
+            <div class="title">Destrave seu acesso</div>
+            <div class="sub">Acesso total por <b>R$19,90/mês</b> · Cancele quando quiser</div>
+          </div>
+          <div class="cta-vip-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </button>
+
+        <!-- ============ QUEM VIU SEU PERFIL ============ -->
+        <section class="viewers-section" id="viewersSection" style="display:none;">
+          <div class="viewers-header">
+            <div class="viewers-title">
+              Quem viu seu perfil
+              <span class="viewers-badge-new" id="viewersBadgeNew" style="display:none;">0 NOVOS</span>
+            </div>
+            <div class="viewers-total" id="viewersTotal">0 no total</div>
+          </div>
+          <div id="viewersList"></div>
+          <div class="viewers-more" id="viewersMore" style="display:none;" onclick="openViewersPaywall()">
+            <span class="count" id="viewersMoreCount">+0 mulheres</span> viram você · toque pra ver
+          </div>
+        </section>
+
+        <button class="refer-card" onclick="sharInvite()">
+          <div class="refer-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          </div>
+          <div class="refer-text">
+            <div class="title">Indicar um amigo</div>
+            <div class="sub">Ganhe bônus a cada indicação</div>
+          </div>
+          <div class="refer-arrow">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </button>
+
+        <button class="logout-btn" onclick="logout()">Sair</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========== BARRA INFERIOR FIXA ========== -->
+  <nav class="bottom-nav">
+    <button class="bn-item" data-nav="chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Chat
+    </button>
+    <button class="bn-item bn-center active" data-nav="watch">
+      <div class="bn-center-inner">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        Assistir
+      </div>
+    </button>
+    <button class="bn-item" data-nav="profile">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Perfil
+    </button>
+  </nav>
+
+</div>
+
+<!-- ========== MODAL: LIVE ========== -->
+<div class="live-modal" id="liveModal">
+  <div class="live-video-wrap">
+    <video id="liveVideo" autoplay muted loop playsinline
+      style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;"
+      src=""></video>
+    <!-- Fallback: imagem quando não há vídeo -->
+    <img id="liveImg" src="" alt="Live" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;display:none;">
+    <div class="live-video-overlay"></div>
+
+    <div class="live-header">
+      <button class="live-close" onclick="closeLive()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div class="live-header-badge"><div class="live-badge-dot"></div>AO VIVO</div>
+      <button class="live-model-chip" id="liveModelChip" onclick="openLiveModelProfile()">
+        <img class="live-model-chip-avatar" id="liveModelChipAvatar" src="" alt="">
+        <span class="live-model-chip-name" id="liveModalName">—</span>
+      </button>
+      <div class="live-header-viewers">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="12" height="12"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        <span id="liveModalViewers">0</span>
+      </div>
+    </div>
+
+    <div class="live-chat-area" id="liveChatArea" style="bottom:110px;"></div>
+
+    <!-- 2 botões de ação -->
+    <div class="live-actions-bar" style="justify-content:center;gap:32px;">
+      <button class="live-action-btn" onclick="openLiveComment()">
+        <div class="live-action-icon comment">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </div>
+        <span class="live-action-label">Comentar</span>
+      </button>
+      <button class="live-action-btn" onclick="openGiftPanel()">
+        <div class="live-action-icon gift">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+        </div>
+        <span class="live-action-label">Presente</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== STORY VIEWER ========== -->
+<div class="story-viewer" id="storyViewer">
+  <div class="story-progress-bar"><div class="story-progress-fill" id="storyProgressFill"></div></div>
+  <img class="story-viewer-img" id="storyViewerImg" src="" alt="">
+  <div class="story-viewer-gradient"></div>
+  <div class="story-viewer-header">
+    <div class="sv-avatar"><img id="svAvatar" src="" alt=""></div>
+    <div>
+      <div class="sv-name" id="svName"></div>
+      <div class="sv-time">Agora</div>
+    </div>
+    <button class="sv-close" onclick="closeStoryViewer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="story-viewer-footer">
+    <input class="sv-reply-input" id="svReplyInput" type="text" placeholder="Responder..." maxlength="200">
+    <button class="sv-msg-btn" id="svMsgBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ========== PAINEL DE PRESENTES ========== -->
+<div class="gift-backdrop" id="giftBackdrop" onclick="closeGiftPanel()"></div>
+<div class="gift-panel" id="giftPanel">
+  <div class="gift-panel-handle"></div>
+  <div class="gift-panel-title">Enviar um presente</div>
+  <div class="gift-panel-sub">
+    Seu saldo:
+    <div class="gp-coins-badge">
+      <div class="gp-coin-dot"></div>
+      <span id="giftPanelCoins">20</span>
+    </div>
+  </div>
+  <div class="gift-grid">
+    <div class="gift-item selected" data-price="5" onclick="selectGift(this)">
+      <div class="gift-emoji">🌹</div>
+      <div class="gift-name">Rosa</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>5</div>
+    </div>
+    <div class="gift-item" data-price="10" onclick="selectGift(this)">
+      <div class="gift-emoji">💋</div>
+      <div class="gift-name">Beijo</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>10</div>
+    </div>
+    <div class="gift-item" data-price="20" onclick="selectGift(this)">
+      <div class="gift-emoji">🍷</div>
+      <div class="gift-name">Vinho</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>20</div>
+    </div>
+    <div class="gift-item" data-price="50" onclick="selectGift(this)">
+      <div class="gift-emoji">💎</div>
+      <div class="gift-name">Diamante</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>50</div>
+    </div>
+    <div class="gift-item" data-price="100" onclick="selectGift(this)">
+      <div class="gift-emoji">👑</div>
+      <div class="gift-name">Coroa</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>100</div>
+    </div>
+    <div class="gift-item" data-price="200" onclick="selectGift(this)">
+      <div class="gift-emoji">🚀</div>
+      <div class="gift-name">Foguete</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>200</div>
+    </div>
+    <div class="gift-item" data-price="500" onclick="selectGift(this)">
+      <div class="gift-emoji">🏆</div>
+      <div class="gift-name">Troféu</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>500</div>
+    </div>
+    <div class="gift-item" data-price="1000" onclick="selectGift(this)">
+      <div class="gift-emoji">🌟</div>
+      <div class="gift-name">Estrela</div>
+      <div class="gift-price"><div class="gift-price-dot"></div>1000</div>
+    </div>
+  </div>
+  <button class="gift-send-btn" onclick="sendGift()">Enviar presente</button>
+</div>
+
+<!-- ========== MODAL: CHAMADA ENTRANDO ========== -->
+<div class="call-incoming-modal" id="callIncomingModal">
+  <!-- Foto de fundo desfocada -->
+  <div class="call-incoming-bg" id="callIncomingBg"></div>
+
+  <div class="call-incoming-card">
+    <div class="call-avatar-wrap" style="margin-bottom:20px;margin-top:calc(env(safe-area-inset-top) + 60px);">
+      <div class="call-avatar-ring">
+        <div class="call-avatar-img">
+          <img id="callCallerAvatar" src="" alt="">
+        </div>
+      </div>
+    </div>
+    <div class="call-status">CHAMADA ENTRANDO</div>
+    <div class="call-name" id="callCallerName" style="text-shadow:0 2px 12px rgba(0,0,0,0.9);">—</div>
+    <div class="call-subtitle" style="text-shadow:0 1px 8px rgba(0,0,0,0.8);">Quer fazer uma chamada de vídeo com você</div>
+    <div class="call-actions" style="margin-top:auto;">
+      <div class="call-btn-wrap">
+        <button class="call-btn-decline" onclick="declineCall()">
+          <svg viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07C9.44 16.29 7.71 14.56 6.32 12.5a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 5.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L9.09 9.91"/><line x1="23" y1="1" x2="1" y2="23"/></svg>
+        </button>
+        <span class="call-btn-label">Recusar</span>
+      </div>
+      <div class="call-btn-wrap">
+        <button class="call-btn-accept" onclick="acceptCall()">
+          <svg viewBox="0 0 24 24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07C9.44 16.29 7.71 14.56 6.32 12.5a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 5.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11l-1.27 1.27a16 16 0 0 0 6.29 6.29l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        </button>
+        <span class="call-btn-label">Atender</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== POPUP VIP ========== -->
+<div class="vip-popup" id="vipPopup">
+  <div class="vip-popup-head">
+    <button class="vip-popup-close" onclick="closePaywall()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div class="vip-popup-crown">👑</div>
+    <h2 class="vip-popup-title">Seja <span class="italic">VIP</span></h2>
+    <p class="vip-popup-sub">Acesso ilimitado a chats, lives, vídeos e moedas para interagir com as modelos.</p>
+  </div>
+
+  <div class="vip-plans">
+    <!-- Semanal -->
+    <div class="vip-plan" onclick="selectPlan('semanal')">
+      <div class="vip-plan-top">
+        <div class="vip-plan-name">Semanal</div>
+        <div class="vip-plan-price">
+          <div class="vip-plan-price-val">R$19,90</div>
+          <div class="vip-plan-price-period">por semana</div>
+        </div>
+      </div>
+      <div class="vip-plan-perks">
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Chat ilimitado com modelos</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Vídeos sem limite de tempo</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Chamadas de vídeo</div>
+      </div>
+      <div class="vip-plan-coins"><span class="vip-plan-coins-icon" style="width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd700,#d4a017);border:1.5px solid #b8903f;display:inline-block;vertical-align:middle;margin-right:2px;"></span> + 100 moedas de bônus</div>
+    </div>
+
+    <!-- Mensal -->
+    <div class="vip-plan popular" onclick="selectPlan('mensal')">
+      <div class="vip-plan-badge">⭐ MAIS POPULAR</div>
+      <div class="vip-plan-top">
+        <div class="vip-plan-name">Mensal</div>
+        <div class="vip-plan-price">
+          <div class="vip-plan-price-val">R$29,90</div>
+          <div class="vip-plan-price-period">por mês</div>
+        </div>
+      </div>
+      <div class="vip-plan-perks">
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Tudo do plano semanal</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Acesso a conteúdo exclusivo</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Ver quem viu seu perfil</div>
+      </div>
+      <div class="vip-plan-coins"><span class="vip-plan-coins-icon" style="width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd700,#d4a017);border:1.5px solid #b8903f;display:inline-block;vertical-align:middle;margin-right:2px;"></span> + 300 moedas de bônus</div>
+    </div>
+
+    <!-- Trimestral -->
+    <div class="vip-plan" onclick="selectPlan('trimestral')">
+      <div class="vip-plan-badge" style="background:linear-gradient(135deg,#a78bfa,#7c3aed);color:#fff;">💎 MELHOR VALOR</div>
+      <div class="vip-plan-top">
+        <div class="vip-plan-name">Trimestral</div>
+        <div class="vip-plan-price">
+          <div class="vip-plan-price-val">R$69,90</div>
+          <div class="vip-plan-price-period">por 3 meses</div>
+        </div>
+      </div>
+      <div class="vip-plan-perks">
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Tudo do plano mensal</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Prioridade no suporte</div>
+        <div class="vip-plan-perk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Economia de 41%</div>
+      </div>
+      <div class="vip-plan-coins"><span class="vip-plan-coins-icon" style="width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd700,#d4a017);border:1.5px solid #b8903f;display:inline-block;vertical-align:middle;margin-right:2px;"></span> + 1.000 moedas de bônus</div>
+    </div>
+  </div>
+
+  <button class="vip-btn" onclick="checkoutVip()">Assinar agora</button>
+  <p class="vip-guarantee">🔒 Pagamento seguro · Cancele quando quiser<br>Processado pela Kirvano</p>
+</div>
+
+<!-- ========== MODAL: INDIQUE E GANHE ========== -->
+<div class="referral-modal" id="referralModal">
+  <div class="ref-head">
+    <button class="ref-back" onclick="closeReferral()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="ref-head-title">Indique e Ganhe</div>
+  </div>
+  <div class="ref-body">
+    <div class="ref-hero">
+      <div class="ref-hero-icon">🎁</div>
+      <h2 class="ref-hero-title">Indique amigos,<br>ganhe <span class="italic">moedas</span></h2>
+      <p class="ref-hero-sub">A cada amigo que se cadastrar pelo seu link você recebe 20 moedas douradas. Acumuladas sem limite!</p>
+    </div>
+
+    <!-- Dois blocos lado a lado: Indicações feitas | Total recebido -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;">
+      <div class="ref-counter" style="margin-bottom:0;">
+        <div class="ref-counter-num" id="refCount">0</div>
+        <div class="ref-counter-label">Indicações</div>
+      </div>
+      <div class="ref-counter" style="margin-bottom:0;background:rgba(212,175,106,0.12);border-color:var(--gold);">
+        <div class="ref-counter-num" id="refCoinsTotal" style="display:flex;align-items:center;justify-content:center;gap:8px;">
+          <span style="width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd700,#d4a017);border:1.5px solid #b8903f;display:inline-block;flex-shrink:0;"></span>0
+        </div>
+        <div class="ref-counter-label">Total recebido</div>
+      </div>
+    </div>
+
+    <div class="ref-link-box" onclick="copyRefLink()">
+      <div class="ref-link-text" id="refLinkText">Carregando...</div>
+      <div class="ref-link-copy">COPIAR</div>
+    </div>
+
+    <button class="ref-share-btn" onclick="shareRefLink()">Compartilhar link 🚀</button>
+
+    <!-- Tabela: Indicações | Total recebido -->
+    <div class="ref-metas-title">Como funciona</div>
+    <table class="ref-table">
+      <thead>
+        <tr>
+          <th style="text-align:left;">Indicações</th>
+          <th style="text-align:right;">Total recebido</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="ref-table-milestone"><div class="ref-table-icon">🥉</div><div><div class="ref-table-label">1 indicação</div></div></div></td>
+          <td><div class="ref-table-coin"></div>20</td>
+        </tr>
+        <tr>
+          <td><div class="ref-table-milestone"><div class="ref-table-icon">🥈</div><div><div class="ref-table-label">5 indicações</div></div></div></td>
+          <td><div class="ref-table-coin"></div>100</td>
+        </tr>
+        <tr>
+          <td><div class="ref-table-milestone"><div class="ref-table-icon">🥇</div><div><div class="ref-table-label">10 indicações</div></div></div></td>
+          <td><div class="ref-table-coin"></div>200</td>
+        </tr>
+        <tr>
+          <td><div class="ref-table-milestone"><div class="ref-table-icon">💎</div><div><div class="ref-table-label">20 indicações</div></div></div></td>
+          <td><div class="ref-table-coin"></div>400</td>
+        </tr>
+        <tr>
+          <td><div class="ref-table-milestone"><div class="ref-table-icon">👑</div><div><div class="ref-table-label">100 indicações</div></div></div></td>
+          <td><div class="ref-table-coin"></div>2.000</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ========== INPUT FILE OCULTO (upload de avatar) ========== -->
+<input type="file" id="avatarInput" accept="image/*" style="display:none;">
+
+<!-- ========== TOAST ========== -->
+<div class="ep-toast" id="epToast"></div>
+
+<!-- ========== MODAL DE EDITAR PERFIL ========== -->
+<div class="edit-profile-modal" id="editProfileModal">
+  <div class="ep-head">
+    <button class="ep-close" id="epCancel">Cancelar</button>
+    <div class="ep-title">Editar perfil</div>
+    <button class="ep-save" id="epSave">Salvar</button>
+  </div>
+
+  <div class="ep-body">
+
+    <div class="ep-photo-area">
+      <div class="ep-photo" id="epPhoto">
+        <span class="initial" id="epPhotoInitial">?</span>
+      </div>
+      <div class="ep-photo-actions">
+        <button class="ep-photo-btn" id="epChoosePhoto">Trocar foto</button>
+        <button class="ep-photo-btn danger" id="epRemovePhoto" style="display:none;">Remover</button>
+      </div>
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Nickname</label>
+      <input class="ep-input" id="epNickname" type="text" maxlength="40" placeholder="Seu nome">
+    </div>
+
+    <div class="ep-row-2">
+      <div class="ep-field">
+        <label class="ep-label">Idade</label>
+        <input class="ep-input" id="epAge" type="number" min="18" max="120" placeholder="Ex: 28">
+      </div>
+      <div class="ep-field">
+        <label class="ep-label">Estado</label>
+        <select class="ep-select" id="epState">
+          <option value="">—</option>
+          <option value="AC">AC</option><option value="AL">AL</option><option value="AP">AP</option>
+          <option value="AM">AM</option><option value="BA">BA</option><option value="CE">CE</option>
+          <option value="DF">DF</option><option value="ES">ES</option><option value="GO">GO</option>
+          <option value="MA">MA</option><option value="MT">MT</option><option value="MS">MS</option>
+          <option value="MG">MG</option><option value="PA">PA</option><option value="PB">PB</option>
+          <option value="PR">PR</option><option value="PE">PE</option><option value="PI">PI</option>
+          <option value="RJ">RJ</option><option value="RN">RN</option><option value="RS">RS</option>
+          <option value="RO">RO</option><option value="RR">RR</option><option value="SC">SC</option>
+          <option value="SP">SP</option><option value="SE">SE</option><option value="TO">TO</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Cidade</label>
+      <input class="ep-input" id="epCity" type="text" maxlength="80" placeholder="Ex: São Paulo">
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Bio</label>
+      <textarea class="ep-textarea" id="epBio" maxlength="240" placeholder="Conte algo sobre você..."></textarea>
+      <div class="ep-hint">Máximo 240 caracteres</div>
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Estado civil</label>
+      <div class="ep-chips" id="epMaritalChips">
+        <div class="ep-chip" data-val="single">Solteiro(a)</div>
+        <div class="ep-chip" data-val="relationship">Namorando</div>
+        <div class="ep-chip" data-val="married">Casado(a)</div>
+        <div class="ep-chip" data-val="divorced">Divorciado(a)</div>
+        <div class="ep-chip" data-val="widowed">Viúvo(a)</div>
+      </div>
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Interesse</label>
+      <div class="ep-chips" id="epInterestChips">
+        <div class="ep-chip" data-val="women">Mulheres</div>
+        <div class="ep-chip" data-val="men">Homens</div>
+        <div class="ep-chip" data-val="both">Ambos</div>
+      </div>
+    </div>
+
+    <div class="ep-row-2">
+      <div class="ep-field">
+        <label class="ep-label">Idade de</label>
+        <input class="ep-input" id="epAgeMin" type="number" min="18" max="99" placeholder="18">
+      </div>
+      <div class="ep-field">
+        <label class="ep-label">Até</label>
+        <input class="ep-input" id="epAgeMax" type="number" min="18" max="99" placeholder="60">
+      </div>
+    </div>
+
+    <div class="ep-field">
+      <label class="ep-label">Preferências</label>
+      <div class="ep-chips" id="epPrefChips">
+        <div class="ep-chip" data-val="hot">Hot</div>
+        <div class="ep-chip" data-val="romance">Romance</div>
+        <div class="ep-chip" data-val="amizade">Amizade</div>
+        <div class="ep-chip" data-val="conversa">Conversa</div>
+        <div class="ep-chip" data-val="aventura">Aventura</div>
+        <div class="ep-chip" data-val="discreto">Discreto</div>
+      </div>
+      <div class="ep-hint">Escolha quantas quiser</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========== MODAL: PERFIL DA MODELO ========== -->
+<div class="mp-modal" id="modelProfileModal">
+  <button class="mp-back" onclick="closeModelProfile()" aria-label="Voltar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+  </button>
+  <div class="mp-hero">
+    <div class="mp-hero-cover" id="mpCover"></div>
+    <div class="mp-hero-info">
+      <div class="mp-avatar-ring">
+        <div class="mp-avatar"><img id="mpAvatar" src="" alt=""></div>
+        <div class="online-dot" id="mpOnlineDot"></div>
+      </div>
+      <div class="mp-name" id="mpName"></div>
+      <div class="mp-loc" id="mpLoc" style="display:none;">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
+        <span id="mpLocText"></span>
+      </div>
+      <div class="mp-online" id="mpOnlineLabel"><span class="dot"></span>Online agora</div>
+    </div>
+  </div>
+
+  <div class="mp-body">
+    <div class="mp-bio" id="mpBio" style="display:none;"></div>
+    <div class="mp-section-label" id="mpInterestsLabel" style="display:none;">Interesses</div>
+    <div class="mp-interests" id="mpInterests"></div>
+  </div>
+
+  <div class="mp-actions">
+    <button class="mp-btn video" onclick="startVideoCall()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+      Chamada de vídeo
+    </button>
+    <button class="mp-btn-msg" onclick="openChatWithModel()" aria-label="Mensagem">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ========== MODAL: CHAT COM MODELO ========== -->
+<div class="ch-modal" id="chatModal">
+  <div class="ch-header">
+    <button class="ch-back" onclick="closeChatModal()" aria-label="Voltar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <div class="ch-avatar">
+      <img id="chAvatar" src="" alt="">
+      <div class="online-dot"></div>
+    </div>
+    <div class="ch-info">
+      <div class="name" id="chName"></div>
+      <div class="status">Online</div>
+    </div>
+  </div>
+
+  <div class="ch-messages" id="chMessages"></div>
+
+  <div class="ch-input-area">
+    <textarea class="ch-input" id="chInput" rows="1" placeholder="Mensagem..." maxlength="1000"></textarea>
+    <button class="ch-send" id="chSendBtn" onclick="sendChatMessage()" aria-label="Enviar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ========== PAYWALL DAS VISUALIZADORAS ========== -->
+<div class="vw-paywall-modal" id="vwPaywall">
+  <div class="vw-paywall-sheet">
+    <div class="vw-pw-grip"></div>
+    <div class="vw-pw-title">Torne-se VIP</div>
+    <div class="vw-pw-subtitle">
+      Veja quem <span class="vw-pw-highlight">está interessada</span> em você — e muito mais
+    </div>
+
+    <div class="vw-pw-benefits">
+      <div class="vw-pw-benefit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Ver fotos e nomes de quem visualizou você
+      </div>
+      <div class="vw-pw-benefit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Conversar direto com qualquer uma delas
+      </div>
+      <div class="vw-pw-benefit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Acesso ilimitado a todo o conteúdo
+      </div>
+      <div class="vw-pw-benefit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Chamadas de vídeo privadas
+      </div>
+    </div>
+
+    <div class="vw-pw-price">
+      <div class="val">R$ 19,90</div>
+      <div class="per">por mês · cancele quando quiser</div>
+    </div>
+
+    <button class="vw-pw-cta" onclick="handleVwCta()">Destravar acesso</button>
+    <button class="vw-pw-close" onclick="closeViewersPaywall()">Agora não</button>
+  </div>
+</div>
+
+<script>
+// ========== NAVEGAÇÃO ==========
+function switchTab(nav) {
+  document.querySelectorAll('.bn-item').forEach(b => b.classList.remove('active'));
+  const btn = document.querySelector(`.bn-item[data-nav="${nav}"]`);
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  const tab = document.querySelector(`.tab-content[data-tab="${nav}"]`);
+  if (tab) tab.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+
+  // Ações ao entrar em cada aba
+  if (nav === 'profile') setTimeout(loadViewersFeed, 100);
+  if (nav === 'chat') setTimeout(loadChatConversations, 80);
+}
+
+document.querySelectorAll('.bn-item').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const nav = btn.dataset.nav;
+    if (nav) switchTab(nav);
+  });
+});
+
+// ========== CARREGA DADOS DO USUÁRIO ==========
+async function loadUser() {
+  try {
+    const res = await fetch('/api/user/me', { credentials: 'include' });
+    if (!res.ok) {
+      window.location.href = '/';
+      return;
+    }
+    const data = await res.json();
+    if (!data.ok) {
+      window.location.href = '/';
+      return;
+    }
+    renderProfile(data.user);
+  } catch (err) {
+    console.error('Erro ao carregar:', err);
+  } finally {
+    document.getElementById('loading').classList.add('hidden');
+  }
+}
+
+let currentUser = null;
+
+function renderProfile(user) {
+  currentUser = user;
+  const nick = user.nickname || 'Usuário';
+  document.getElementById('profileName').textContent = nick;
+
+  // Foto de perfil OU letra inicial
+  const initialEl = document.getElementById('profileInitial');
+  const heroBg = document.getElementById('profileHeroBg');
+  if (user.avatar_url) {
+    // Mostra a foto como BG do hero e esconde a letra
+    heroBg.style.backgroundImage = `url('${user.avatar_url}')`;
+    heroBg.style.backgroundSize = 'cover';
+    heroBg.style.backgroundPosition = 'center';
+    heroBg.style.opacity = '1';
+    initialEl.style.display = 'none';
+  } else {
+    heroBg.style.backgroundImage = '';
+    initialEl.style.display = '';
+    initialEl.textContent = nick.charAt(0).toUpperCase();
+  }
+
+  if (user.age) {
+    document.getElementById('profileAge').textContent = user.age;
+  } else {
+    document.getElementById('profileAge').textContent = '';
+  }
+
+  if (user.city || user.state) {
+    const loc = [user.city, user.state].filter(Boolean).join(', ');
+    document.getElementById('profileLocText').textContent = loc;
+    document.getElementById('profileLoc').style.display = 'flex';
+  } else {
+    document.getElementById('profileLoc').style.display = 'none';
+  }
+
+  const bioEl = document.getElementById('profileBio');
+  if (user.bio && user.bio.trim()) {
+    bioEl.textContent = `"${user.bio}"`;
+    bioEl.classList.remove('empty');
+  } else {
+    bioEl.textContent = 'Adicione uma bio pra se destacar';
+    bioEl.classList.add('empty');
+  }
+
+  const chipsEl = document.getElementById('profileChips');
+  chipsEl.innerHTML = '';
+  if (user.marital_status) {
+    const map = { single: 'Solteiro', married: 'Casado', divorced: 'Divorciado', widowed: 'Viúvo', relationship: 'Namorando' };
+    addChip(chipsEl, map[user.marital_status] || user.marital_status);
+  }
+  if (user.age_range_min && user.age_range_max) {
+    addChip(chipsEl, `${user.age_range_min} — ${user.age_range_max} anos`);
+  }
+  if (user.preferences && user.preferences.length > 0) {
+    user.preferences.slice(0, 4).forEach(p => {
+      addChip(chipsEl, p.charAt(0).toUpperCase() + p.slice(1));
+    });
+  }
+
+  // Atualiza banner de completar perfil
+  updateCompletionBanner(user);
+}
+
+// Calcula e exibe o banner de conclusão do perfil
+function updateCompletionBanner(user) {
+  const banner = document.getElementById('profileCompleteBanner');
+  const fillEl = document.getElementById('pcbFill');
+  const pctEl  = document.getElementById('pcbPct');
+  const itemsEl = document.getElementById('pcbItems');
+
+  // Campos considerados no cálculo (peso de cada um)
+  const checks = [
+    { label: 'Foto de perfil', done: !!user.avatar_url,              weight: 30 },
+    { label: 'Idade',          done: !!user.age,                      weight: 25 },
+    { label: 'Bio',            done: !!(user.bio && user.bio.trim()),  weight: 25 },
+    { label: 'Localização',    done: !!(user.city || user.state),      weight: 20 },
+  ];
+
+  const pct = checks.reduce((sum, c) => sum + (c.done ? c.weight : 0), 0);
+  const allDone = pct === 100;
+
+  // Esconde banner se perfil 100% completo
+  banner.style.display = allDone ? 'none' : 'block';
+  if (allDone) return;
+
+  fillEl.style.width = pct + '%';
+  pctEl.textContent  = pct + '%';
+
+  // Ícone de check ou círculo vazio para cada campo
+  itemsEl.innerHTML = checks.map(c => `
+    <div class="pcb-item ${c.done ? 'done' : ''}">
+      ${c.done
+        ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+        : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/></svg>`
+      }
+      ${c.label}
+    </div>
+  `).join('');
+}
+
+function addChip(container, text) {
+  const chip = document.createElement('div');
+  chip.className = 'profile-chip';
+  chip.textContent = text;
+  container.appendChild(chip);
+}
+
+// ── Popup VIP ──
+function openPaywall() {
+  document.getElementById('vipPopup').classList.add('open');
+}
+function closePaywall() {
+  document.getElementById('vipPopup').classList.remove('open');
+}
+function selectPlan(plan) {
+  // Destaca o plano clicado
+  document.querySelectorAll('.vip-plan').forEach(p => p.style.opacity = '0.6');
+  event.currentTarget.style.opacity = '1';
+}
+function checkoutVip() {
+  // Stub — integração Kirvano virá na Fase 9
+  alert('🔜 Checkout em breve — integração com Kirvano será adicionada na próxima fase.');
+}
+
+// ── Modal de Live ──
+let liveViewerInterval = null;
+
+// Vídeos disponíveis para as lives (loop mudo)
+const LIVE_VIDEOS = [
+  'https://e-volutionn.com/wp-content/uploads/2026/01/WhatsApp-Video-2025-06-01-at-02.06.11.mp4',
+];
+
+function openLive(name, imgUrl, viewers) {
+  document.getElementById('liveModalName').textContent = name;
+  document.getElementById('liveModalViewers').textContent = viewers;
+  document.getElementById('liveModelChipAvatar').src = imgUrl;
+
+  // Tenta usar vídeo; fallback para imagem
+  const videoEl = document.getElementById('liveVideo');
+  const imgEl   = document.getElementById('liveImg');
+  const videoSrc = LIVE_VIDEOS[Math.floor(Math.random() * LIVE_VIDEOS.length)];
+
+  videoEl.src = videoSrc;
+  videoEl.style.display = 'block';
+  imgEl.style.display = 'none';
+  videoEl.onerror = () => {
+    videoEl.style.display = 'none';
+    imgEl.src = imgUrl;
+    imgEl.style.display = 'block';
+  };
+  videoEl.load();
+  videoEl.play().catch(() => {
+    videoEl.style.display = 'none';
+    imgEl.src = imgUrl;
+    imgEl.style.display = 'block';
+  });
+
+  document.getElementById('liveModal').classList.add('open');
+  startLiveChat(name);
+
+  // Anima contagem de viewers
+  let v = parseInt(String(viewers).replace(/\D/g, ''));
+  liveViewerInterval = setInterval(() => {
+    v += Math.floor(Math.random() * 6) - 3;
+    if (v < 100) v = 100;
+    document.getElementById('liveModalViewers').textContent = v.toLocaleString('pt-BR');
+  }, 3000);
+}
+
+function closeLive() {
+  document.getElementById('liveModal').classList.remove('open');
+  clearInterval(liveViewerInterval);
+  document.getElementById('liveChatArea').innerHTML = '';
+  const videoEl = document.getElementById('liveVideo');
+  videoEl.pause();
+  videoEl.src = '';
+}
+
+// Mensagens fake no chat da live
+const LIVE_MSGS = [
+  ['João M.', 'uau que gata 😍'],
+  ['Pedro A.', 'tô apaixonado'],
+  ['Rafael S.', 'você é linda demais ❤️'],
+  ['Lucas T.', 'mandei presente!'],
+  ['Bruno C.', 'oi linda, sou fã'],
+  ['Diego L.', '🔥🔥🔥'],
+  ['Mateus F.', 'melhor live do dia'],
+  ['André P.', 'você tá arrasando'],
+];
+function startLiveChat(modelName) {
+  const area = document.getElementById('liveChatArea');
+  area.innerHTML = '';
+  let i = 0;
+  function addMsg() {
+    const msg = LIVE_MSGS[i % LIVE_MSGS.length];
+    const el = document.createElement('div');
+    el.className = 'live-chat-msg';
+    el.innerHTML = `
+      <div class="live-chat-bubble"><strong>${msg[0]}</strong> ${msg[1]}</div>
+    `;
+    area.appendChild(el);
+    if (area.children.length > 5) area.removeChild(area.firstChild);
+    i++;
+  }
+  addMsg();
+  setInterval(addMsg, 2200);
+}
+
+// ── Chat com modelo (abre perfil da modelo existente) ──
+function openModelChat(id, name, avatar) {
+  // Abre direto o chat modal sem passar pela API de perfil
+  openChatModal({ id, name, avatar_url: avatar });
+}
+
+// ── Modal Indique e Ganhe ──
+function sharInvite() {
+  openReferral();
+}
+function openReferral() {
+  const modal = document.getElementById('referralModal');
+  modal.classList.add('open');
+
+  // Preenche link com código do usuário
+  if (currentUser && currentUser.referral_code) {
+    const link = `${window.location.origin}/entrada?ref=${currentUser.referral_code}`;
+    document.getElementById('refLinkText').textContent = link;
+  }
+  // Carrega contagem de indicações
+  loadRefCount();
+}
+function closeReferral() {
+  document.getElementById('referralModal').classList.remove('open');
+}
+async function loadRefCount() {
+  try {
+    const res = await fetch('/api/referral/stats', { credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json();
+      document.getElementById('refCount').textContent = data.total || 0;
+    }
+  } catch { /* silencia — o count fica 0 */ }
+}
+function copyRefLink() {
+  const txt = document.getElementById('refLinkText').textContent;
+  navigator.clipboard.writeText(txt).then(() => {
+    epToast('Link copiado! ✓');
+  }).catch(() => {
+    epToast('Não foi possível copiar');
+  });
+}
+function shareRefLink() {
+  const txt = document.getElementById('refLinkText').textContent;
+  if (navigator.share) {
+    navigator.share({
+      title: 'LVIP — Acesso exclusivo',
+      text: 'Entra aqui comigo no LVIP! Conteúdo exclusivo +18 👀',
+      url: txt,
+    });
+  } else {
+    copyRefLink();
+  }
+}
+
+async function logout() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch {}
+  try { localStorage.removeItem('lvip_age_confirmed'); } catch {}
+  window.location.href = '/';
+}
+
+// ========== ANTI-ZOOM NATIVO ==========
+// Bloqueia pinch-zoom (iOS)
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
+document.addEventListener('gestureend', e => e.preventDefault());
+// Bloqueia double-tap zoom
+let __lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - __lastTouchEnd <= 350) e.preventDefault();
+  __lastTouchEnd = now;
+}, { passive: false });
+// Bloqueia pinça (2 dedos)
+document.addEventListener('touchmove', e => {
+  if (e.touches && e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+// Bloqueia Ctrl+roda
+document.addEventListener('wheel', e => {
+  if (e.ctrlKey) e.preventDefault();
+}, { passive: false });
+
+// ========== ESCAPE HELPERS ==========
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+function escapeAttr(s) {
+  return String(s || '').replace(/["'<>&]/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
+}
+
+// ========== CATÁLOGO ==========
+let catalogCache = [];
+let avatarsPool = [];
+let freeSecondsUsed = 0;
+const FREE_SECONDS_LIMIT = 360; // 6 min — futuramente virá do server
+
+async function loadCatalog() {
+  const gridEl = document.getElementById('catGrid');
+  const emptyEl = document.getElementById('emptyCatalog');
+  try {
+    const res = await fetch('/api/videos/list', { credentials: 'include' });
+    const data = await res.json();
+    if (!data.ok || !Array.isArray(data.videos) || data.videos.length === 0) {
+      gridEl.style.display = 'none';
+      emptyEl.style.display = 'block';
+      catalogCache = [];
+      return;
+    }
+    catalogCache = data.videos;
+    renderCatalog(data.videos);
+    gridEl.style.display = 'grid';
+    emptyEl.style.display = 'none';
+  } catch (err) {
+    console.error('[loadCatalog]', err);
+    gridEl.style.display = 'none';
+    emptyEl.style.display = 'block';
+  }
+}
+
+async function loadAvatarsPool() {
+  try {
+    const res = await fetch('/api/videos/avatars-pool', { credentials: 'include' });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.avatars)) avatarsPool = data.avatars;
+  } catch {}
+}
+
+function renderCatalog(videos) {
+  // Para timers de oscilação antigos
+  stopAllCardViewers();
+
+  const gridEl = document.getElementById('catGrid');
+  const now = Date.now();
+  const DAY_MS = 24 * 60 * 60 * 1000;
+
+  gridEl.innerHTML = videos.map((v, i) => {
+    const thumb = v.thumbnail_url || v.preview_url || '';
+    const base = Math.max(0, parseInt(v.base_viewers) || 0);
+    const createdAt = v.created_at ? new Date(v.created_at).getTime() : 0;
+    const isRecent = createdAt && (now - createdAt) < DAY_MS;
+    const showNew = !!v.is_new && isRecent; // prefixado pela flag is_new do banco
+
+    return `
+      <div class="cat-card" data-id="${escapeAttr(v.id)}" data-idx="${i}">
+        <div class="cat-card-live">
+          <span class="dot"></span>
+          <span class="txt">AO VIVO</span>
+          <span class="sep">·</span>
+          <span class="count" data-viewers-count="${i}">${base}</span>
+        </div>
+        ${showNew ? '<div class="cat-card-new">NOVO</div>' : ''}
+        <div class="cat-card-thumb" style="background-image: url('${escapeAttr(thumb)}');"></div>
+        <div class="cat-card-overlay"></div>
+        <div class="cat-card-info">
+          <div class="cat-card-title">${escapeHtml(v.title)}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Liga interações
+  const cards = gridEl.querySelectorAll('.cat-card');
+  cards.forEach((card) => {
+    const idx = parseInt(card.dataset.idx);
+    attachCardInteractions(card, idx);
+  });
+
+  // Inicia oscilação dos viewers em cada card
+  videos.forEach((v, i) => {
+    const base = Math.max(0, parseInt(v.base_viewers) || 0);
+    const variance = Math.max(0, parseInt(v.viewers_variance) || 0);
+    if (base > 0 && variance > 0) startCardViewers(i, base, variance);
+  });
+}
+
+// ========== CARD INTERACTIONS ==========
+// Click simples abre o vídeo. Detecta scroll pra não disparar click acidental.
+function attachCardInteractions(card, idx) {
+  let startX = 0, startY = 0, startScrollY = 0, startT = 0;
+  let moved = false;
+  const TAP_TOLERANCE_PX = 12;  // se dedo andar mais que isso, NÃO é tap
+  const TAP_MAX_MS = 500;       // toque mais longo que isso, NÃO é tap
+
+  card.addEventListener('touchstart', (e) => {
+    moved = false;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startScrollY = window.scrollY;
+    startT = Date.now();
+  }, { passive: true });
+
+  card.addEventListener('touchmove', (e) => {
+    const dx = Math.abs(e.touches[0].clientX - startX);
+    const dy = Math.abs(e.touches[0].clientY - startY);
+    if (dx > TAP_TOLERANCE_PX || dy > TAP_TOLERANCE_PX) {
+      moved = true;
+    }
+  }, { passive: true });
+
+  card.addEventListener('touchend', () => {
+    const dt = Date.now() - startT;
+    const scrollDelta = Math.abs(window.scrollY - startScrollY);
+    // Só considera tap se: dedo não moveu + tempo curto + página não rolou
+    if (!moved && dt < TAP_MAX_MS && scrollDelta < 5) {
+      openPlayerByIndex(idx);
+    }
+  });
+
+  // Desktop: click normal (touchscreen não dispara esse pra não duplicar)
+  card.addEventListener('click', (e) => {
+    if (e.pointerType === 'mouse' || !('ontouchstart' in window)) {
+      openPlayerByIndex(idx);
+    }
+  });
+}
+
+// ========== OSCILAÇÃO DE VIEWERS NOS CARDS ==========
+const cardViewerTimers = {};
+const cardViewerValues = {};
+
+function startCardViewers(idx, base, variance) {
+  cardViewerValues[idx] = base;
+  function tick() {
+    const el = document.querySelector(`[data-viewers-count="${idx}"]`);
+    if (!el) return;
+    const step = Math.floor(Math.random() * 3) + 1;
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    let next = (cardViewerValues[idx] || base) + step * dir;
+    if (next < base - variance) next = base - variance;
+    if (next > base + variance) next = base + variance;
+    cardViewerValues[idx] = next;
+    el.textContent = String(next);
+    const delay = 4000 + Math.random() * 4000;
+    cardViewerTimers[idx] = setTimeout(tick, delay);
+  }
+  cardViewerTimers[idx] = setTimeout(tick, 3500 + Math.random() * 2000);
+}
+
+function stopAllCardViewers() {
+  Object.keys(cardViewerTimers).forEach(k => {
+    clearTimeout(cardViewerTimers[k]);
+    delete cardViewerTimers[k];
+  });
+}
+
+// ========== PLAYER FULLSCREEN ==========
+let currentIdx = -1;
+let freeTimerInterval = null;
+let viewersInterval = null;
+
+function openPlayerByIndex(idx) {
+  if (idx < 0 || idx >= catalogCache.length) return;
+  currentIdx = idx;
+  renderPlayer(catalogCache[idx]);
+}
+
+function renderPlayer(v) {
+  let overlay = document.getElementById('playerOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'playerOverlay';
+    document.body.appendChild(overlay);
+  }
+
+  // Sorteia 2 avatares aleatórios do pool pra esse vídeo
+  const shuffled = avatarsPool.slice().sort(() => Math.random() - 0.5);
+  const av1 = shuffled[0] || null;
+  const av2 = shuffled[1] || null;
+
+  const viewersBase = Math.max(0, parseInt(v.base_viewers) || 0);
+  const viewersVar = Math.max(0, parseInt(v.viewers_variance) || 0);
+  const viewersInit = viewersBase; // começa exato, depois oscila
+
+  overlay.innerHTML = `
+    <style>
+      #playerOverlay {
+        position: fixed; inset: 0; background: #000; z-index: 9000;
+        display: flex; align-items: center; justify-content: center;
+        touch-action: none;
+      }
+      #playerOverlay video {
+        width: 100%; height: 100%; object-fit: contain; background: #000;
+        pointer-events: none; /* impede seek/pause por toque */
+      }
+      .pl-top {
+        position: absolute;
+        top: calc(env(safe-area-inset-top) + 14px);
+        left: 14px; right: 14px;
+        z-index: 3;
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .pl-viewers {
+        display: flex; align-items: center;
+        background: rgba(0,0,0,0.45);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        padding: 4px 12px 4px 4px;
+        border-radius: 999px;
+        gap: 8px;
+        border: 1px solid rgba(255,255,255,0.12);
+        pointer-events: auto;
+      }
+      .pl-avatars {
+        display: flex; align-items: center;
+      }
+      .pl-avatars img {
+        width: 28px; height: 28px; border-radius: 50%;
+        border: 2px solid #fff; object-fit: cover;
+        background: #333;
+      }
+      .pl-avatars img + img { margin-left: -10px; }
+      .pl-viewers-count {
+        color: #fff; font-weight: 600; font-size: 14px;
+        font-variant-numeric: tabular-nums;
+        min-width: 30px; text-align: right;
+      }
+      .pl-title {
+        color: #fff; font-family: 'Playfair Display', serif;
+        font-size: 22px; font-weight: 400;
+        text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+        max-width: 55%;
+        text-align: right;
+        line-height: 1.15;
+        pointer-events: auto;
+      }
+      .pl-swipe-hint {
+        position: absolute;
+        bottom: calc(env(safe-area-inset-bottom) + 28px);
+        left: 0; right: 0;
+        text-align: center;
+        color: rgba(255,255,255,0.45);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        pointer-events: none;
+        animation: swipeHint 2.6s ease-in-out infinite;
+      }
+      @keyframes swipeHint {
+        0%, 100% { opacity: 0.25; transform: translateY(0); }
+        50% { opacity: 0.55; transform: translateY(-4px); }
+      }
+      .pl-transition {
+        position: absolute; inset: 0; background: #000; z-index: 4;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.18s ease;
+      }
+      .pl-transition.active { opacity: 1; }
+    </style>
+
+    <video
+      id="playerVideo"
+      src="${escapeAttr(v.preview_url)}"
+      autoplay
+      playsinline
+      ${v.loop_enabled ? 'loop' : ''}
+      style="width:100%;height:100%;object-fit:contain;background:#000;"
+      controlslist="nodownload noplaybackrate noremoteplayback nofullscreen"
+      disablepictureinpicture
+      disableremoteplayback
+      oncontextmenu="return false"
+    ></video>
+
+    <div class="pl-top">
+      <div class="pl-viewers" id="plViewers">
+        <div class="pl-avatars">
+          ${av1 ? `<img src="${escapeAttr(av1.url)}" alt="">` : ''}
+          ${av2 ? `<img src="${escapeAttr(av2.url)}" alt="">` : ''}
+        </div>
+        <div class="pl-viewers-count" id="plViewersCount">${viewersInit}</div>
+      </div>
+      <div class="pl-title">${escapeHtml(v.title)}</div>
+    </div>
+
+    <div class="pl-swipe-hint">deslize ↑↓ troca · → fecha</div>
+
+    <div class="pl-transition" id="plTransition"></div>
+  `;
+
+  overlay.style.display = 'flex';
+
+  // Avança automático ao terminar (se não estiver em loop)
+  const videoEl = document.getElementById('playerVideo');
+  if (videoEl && !v.loop_enabled) {
+    videoEl.addEventListener('ended', () => {
+      goToNext();
+    });
+  }
+
+  // Registra view
+  fetch(`/api/videos/${v.id}/view`, { method: 'POST', credentials: 'include' }).catch(() => {});
+
+  startFreeTimer();
+  startViewersOscillation(viewersBase, viewersVar);
+  attachSwipe(overlay);
+}
+
+function closePlayer() {
+  const overlay = document.getElementById('playerOverlay');
+  if (!overlay) return;
+  const video = document.getElementById('playerVideo');
+  if (video) { try { video.pause(); } catch {} video.src = ''; }
+  overlay.style.display = 'none';
+  overlay.innerHTML = '';
+  stopFreeTimer();
+  stopViewersOscillation();
+  currentIdx = -1;
+}
+
+// Transição com fade pra próximo/anterior
+async function switchTo(nextIdx) {
+  if (nextIdx < 0 || nextIdx >= catalogCache.length) return;
+  const fade = document.getElementById('plTransition');
+  if (fade) fade.classList.add('active');
+  await new Promise(r => setTimeout(r, 180));
+  currentIdx = nextIdx;
+  renderPlayer(catalogCache[currentIdx]);
+  // fade já some porque renderPlayer reescreve o overlay
+}
+
+function goToNext() {
+  if (currentIdx < catalogCache.length - 1) switchTo(currentIdx + 1);
+  else { /* último vídeo: se loop_enabled, o próprio vídeo já reinicia; senão fica parado */ }
+}
+function goToPrev() {
+  if (currentIdx > 0) switchTo(currentIdx - 1);
+}
+
+// ========== VIEWERS OSCILANTES ==========
+function startViewersOscillation(base, variance) {
+  stopViewersOscillation();
+  if (!variance || variance <= 0) return;
+  const el = document.getElementById('plViewersCount');
+  if (!el) return;
+  let current = base;
+  function tick() {
+    // Oscila suave: muda 1-3 pra cima ou pra baixo, mantendo dentro [base-var, base+var]
+    const step = Math.floor(Math.random() * 3) + 1;
+    const direction = Math.random() < 0.5 ? -1 : 1;
+    let next = current + step * direction;
+    if (next < base - variance) next = base - variance;
+    if (next > base + variance) next = base + variance;
+    current = next;
+    el.textContent = String(current);
+    // Próximo tick entre 3 e 7 segundos
+    const delay = 3000 + Math.random() * 4000;
+    viewersInterval = setTimeout(tick, delay);
+  }
+  viewersInterval = setTimeout(tick, 2500);
+}
+function stopViewersOscillation() {
+  if (viewersInterval) { clearTimeout(viewersInterval); viewersInterval = null; }
+}
+
+// ========== TIMER 6 MIN ==========
+function startFreeTimer() {
+  stopFreeTimer();
+  freeTimerInterval = setInterval(() => {
+    freeSecondsUsed++;
+    if (freeSecondsUsed >= FREE_SECONDS_LIMIT) {
+      stopFreeTimer();
+      closePlayer();
+      alert('⏳ Seu tempo gratuito acabou por hoje. Torne-se VIP para acesso ilimitado.');
+      openPaywall();
+    }
+  }, 1000);
+}
+function stopFreeTimer() {
+  if (freeTimerInterval) { clearInterval(freeTimerInterval); freeTimerInterval = null; }
+}
+
+// ========== SWIPE GESTURES ==========
+function attachSwipe(el) {
+  let startX = 0, startY = 0, startT = 0;
+  let isTouch = false;
+  const EDGE_IGNORE = 25; // px — começo muito perto da borda = deixa o SO tratar
+
+  el.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 1) return; // ignora multi-touch (pinça)
+    const x = e.touches[0].clientX;
+    const w = window.innerWidth;
+    // Se começou muito perto das bordas, não captura o swipe
+    if (x <= EDGE_IGNORE || x >= w - EDGE_IGNORE) {
+      isTouch = false;
+      return;
+    }
+    isTouch = true;
+    startX = x;
+    startY = e.touches[0].clientY;
+    startT = Date.now();
+  }, { passive: true });
+
+  el.addEventListener('touchend', (e) => {
+    if (!isTouch) return;
+    isTouch = false;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - startX;
+    const dy = t.clientY - startY;
+    const dt = Date.now() - startT;
+    handleSwipe(dx, dy, dt);
+  }, { passive: true });
+
+  // Suporte mouse pra testar no desktop
+  let mouseDown = false;
+  el.addEventListener('mousedown', (e) => {
+    mouseDown = true;
+    startX = e.clientX; startY = e.clientY; startT = Date.now();
+  });
+  el.addEventListener('mouseup', (e) => {
+    if (!mouseDown) return;
+    mouseDown = false;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    const dt = Date.now() - startT;
+    handleSwipe(dx, dy, dt);
+  });
+}
+
+function handleSwipe(dx, dy, dt) {
+  const absX = Math.abs(dx), absY = Math.abs(dy);
+  const MIN = 55; // distância mínima pra contar como swipe
+  if (absX < MIN && absY < MIN) return; // toque curto, ignora
+  if (dt > 900) return; // muito lento, ignora
+
+  // Vertical (próximo / anterior)
+  if (absY > absX && absY > MIN) {
+    if (dy < 0) goToNext();       // swipe up
+    else goToPrev();               // swipe down
+    return;
+  }
+  // Horizontal (fechar — só pra direita, como TikTok)
+  if (absX > absY && dx > MIN) {
+    closePlayer();
+    return;
+  }
+}
+
+// ========== TEMPO REAL (Socket.IO) ==========
+let socket = null;
+function initSocket() {
+  try {
+    if (typeof io !== 'function') return;
+    socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => console.log('[socket] conectado'));
+    socket.on('video:published', () => { loadCatalog(); });
+    socket.on('video:updated', () => { loadCatalog(); });
+    socket.on('video:removed', () => { loadCatalog(); });
+  } catch (err) {
+    console.warn('[socket] não conectou:', err);
+  }
+}
+
+// ========== MODAL EDITAR PERFIL ==========
+const editModal = document.getElementById('editProfileModal');
+let epPrefs = [];
+let epMarital = null;
+let epInterest = null;
+
+function epToast(msg, isError) {
+  const t = document.getElementById('epToast');
+  t.textContent = msg;
+  t.style.color = isError ? '#ef6969' : '';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function openEditProfile() {
+  if (!currentUser) return;
+  const u = currentUser;
+
+  document.getElementById('epNickname').value = u.nickname || '';
+  document.getElementById('epAge').value = u.age || '';
+  document.getElementById('epCity').value = u.city || '';
+  document.getElementById('epState').value = u.state || '';
+  document.getElementById('epBio').value = u.bio || '';
+  document.getElementById('epAgeMin').value = u.age_range_min || '';
+  document.getElementById('epAgeMax').value = u.age_range_max || '';
+
+  // Foto
+  const photoEl = document.getElementById('epPhoto');
+  const removeBtn = document.getElementById('epRemovePhoto');
+  if (u.avatar_url) {
+    photoEl.innerHTML = `<img src="${escapeAttr(u.avatar_url)}" alt="">`;
+    removeBtn.style.display = '';
+  } else {
+    const initial = (u.nickname || '?').charAt(0).toUpperCase();
+    photoEl.innerHTML = `<span class="initial">${escapeHtml(initial)}</span>`;
+    removeBtn.style.display = 'none';
+  }
+
+  // Chips
+  epMarital = u.marital_status || null;
+  epInterest = u.interest || null;
+  epPrefs = Array.isArray(u.preferences) ? u.preferences.slice() : [];
+  syncChips('epMaritalChips', epMarital, 'single');
+  syncChips('epInterestChips', epInterest, 'single');
+  syncChipsMulti('epPrefChips', epPrefs);
+
+  editModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeEditProfile() {
+  editModal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function syncChips(containerId, selectedVal, mode) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.ep-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.val === selectedVal);
+  });
+}
+
+function syncChipsMulti(containerId, selectedArr) {
+  const container = document.getElementById(containerId);
+  container.querySelectorAll('.ep-chip').forEach(chip => {
+    chip.classList.toggle('active', selectedArr.includes(chip.dataset.val));
+  });
+}
+
+// Click nos chips single-select
+document.getElementById('epMaritalChips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.ep-chip');
+  if (!chip) return;
+  epMarital = (epMarital === chip.dataset.val) ? null : chip.dataset.val;
+  syncChips('epMaritalChips', epMarital, 'single');
+});
+
+document.getElementById('epInterestChips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.ep-chip');
+  if (!chip) return;
+  epInterest = (epInterest === chip.dataset.val) ? null : chip.dataset.val;
+  syncChips('epInterestChips', epInterest, 'single');
+});
+
+document.getElementById('epPrefChips').addEventListener('click', (e) => {
+  const chip = e.target.closest('.ep-chip');
+  if (!chip) return;
+  const val = chip.dataset.val;
+  const idx = epPrefs.indexOf(val);
+  if (idx === -1) epPrefs.push(val);
+  else epPrefs.splice(idx, 1);
+  syncChipsMulti('epPrefChips', epPrefs);
+});
+
+// Abrir / fechar modal
+document.getElementById('btnOpenEditProfile').addEventListener('click', openEditProfile);
+document.getElementById('epCancel').addEventListener('click', closeEditProfile);
+
+// Upload de foto
+document.getElementById('epChoosePhoto').addEventListener('click', () => {
+  document.getElementById('avatarInput').click();
+});
+
+document.getElementById('avatarInput').addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  if (file.size > 5 * 1024 * 1024) {
+    epToast('Imagem muito grande (máx 5MB)', true);
+    e.target.value = '';
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append('avatar', file);
+
+  epToast('Enviando foto...');
+  try {
+    const res = await fetch('/api/user/avatar', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    });
+    const data = await res.json();
+    if (data.ok && data.avatar_url) {
+      // Atualiza preview no modal
+      document.getElementById('epPhoto').innerHTML =
+        `<img src="${escapeAttr(data.avatar_url)}" alt="">`;
+      document.getElementById('epRemovePhoto').style.display = '';
+      // Atualiza currentUser e re-renderiza profile
+      currentUser.avatar_url = data.avatar_url;
+      renderProfile(currentUser);
+      epToast('Foto atualizada ✓');
+    } else {
+      epToast(data.error || 'Falha no upload', true);
+    }
+  } catch (err) {
+    console.error(err);
+    epToast('Erro de conexão', true);
+  }
+  e.target.value = '';
+});
+
+document.getElementById('epRemovePhoto').addEventListener('click', async () => {
+  if (!confirm('Remover sua foto de perfil?')) return;
+  try {
+    const res = await fetch('/api/user/avatar', {
+      method: 'DELETE',
+      credentials: 'include',
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const initial = (currentUser.nickname || '?').charAt(0).toUpperCase();
+      document.getElementById('epPhoto').innerHTML = `<span class="initial">${escapeHtml(initial)}</span>`;
+      document.getElementById('epRemovePhoto').style.display = 'none';
+      currentUser.avatar_url = null;
+      renderProfile(currentUser);
+      epToast('Foto removida');
+    } else {
+      epToast(data.error || 'Erro', true);
+    }
+  } catch {
+    epToast('Erro de conexão', true);
+  }
+});
+
+// Salvar perfil
+document.getElementById('epSave').addEventListener('click', async () => {
+  const nickname = document.getElementById('epNickname').value.trim();
+  const age = document.getElementById('epAge').value;
+  const city = document.getElementById('epCity').value.trim();
+  const state = document.getElementById('epState').value;
+  const bio = document.getElementById('epBio').value.trim();
+  const ageMin = document.getElementById('epAgeMin').value;
+  const ageMax = document.getElementById('epAgeMax').value;
+
+  if (!nickname) { epToast('Nickname é obrigatório', true); return; }
+  if (age && (parseInt(age) < 18 || parseInt(age) > 120)) {
+    epToast('Idade inválida', true); return;
+  }
+  if (ageMin && ageMax && parseInt(ageMin) > parseInt(ageMax)) {
+    epToast('Idade "de" maior que "até"', true); return;
+  }
+
+  const payload = {
+    nickname,
+    age: age ? parseInt(age) : null,
+    city: city || null,
+    state: state || null,
+    bio: bio || null,
+    marital_status: epMarital,
+    interest: epInterest,
+    age_range_min: ageMin ? parseInt(ageMin) : null,
+    age_range_max: ageMax ? parseInt(ageMax) : null,
+    preferences: epPrefs,
+  };
+
+  try {
+    const res = await fetch('/api/user/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      // Atualiza cache local + re-renderiza
+      Object.assign(currentUser, payload);
+      renderProfile(currentUser);
+      closeEditProfile();
+      epToast('Perfil atualizado ✓');
+    } else {
+      epToast(data.error || 'Erro ao salvar', true);
+    }
+  } catch {
+    epToast('Erro de conexão', true);
+  }
+});
+
+// ========== MODAL: PERFIL DA MODELO ==========
+let currentModel = null;
+
+async function openModelProfile(modelId) {
+  try {
+    const res = await fetch(`/api/chat/model/${modelId}`, { credentials: 'include' });
+    const data = await res.json();
+    if (!data.ok) { alert('Perfil não disponível'); return; }
+    currentModel = data.model;
+    renderModelProfile(data.model);
+    document.getElementById('modelProfileModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    // Marca visualizações como vistas
+    fetch('/api/viewers/mark-seen', { method: 'POST', credentials: 'include' }).catch(() => {});
+  } catch (err) {
+    console.error(err);
+    alert('Erro ao carregar perfil');
+  }
+}
+
+function renderModelProfile(m) {
+  const cover = m.cover_url || m.avatar_url;
+  document.getElementById('mpCover').style.backgroundImage = `url('${cover}')`;
+  document.getElementById('mpAvatar').src = m.avatar_url;
+
+  const nameEl = document.getElementById('mpName');
+  nameEl.innerHTML = escapeHtml(m.name) + (m.age ? ` <span class="age">${m.age}</span>` : '');
+
+  if (m.city || m.state) {
+    const locText = [m.city, m.state].filter(Boolean).join(', ');
+    document.getElementById('mpLocText').textContent = locText;
+    document.getElementById('mpLoc').style.display = '';
+  } else {
+    document.getElementById('mpLoc').style.display = 'none';
+  }
+
+  document.getElementById('mpOnlineLabel').style.display = m.is_online ? '' : 'none';
+  document.getElementById('mpOnlineDot').style.display = m.is_online ? '' : 'none';
+
+  const bioEl = document.getElementById('mpBio');
+  if (m.bio && m.bio.trim()) {
+    bioEl.textContent = m.bio;
+    bioEl.style.display = '';
+  } else {
+    bioEl.style.display = 'none';
+  }
+
+  const interestsEl = document.getElementById('mpInterests');
+  const interestsLabel = document.getElementById('mpInterestsLabel');
+  if (m.interests && m.interests.length > 0) {
+    interestsEl.innerHTML = m.interests.map(i =>
+      `<div class="mp-interest-chip">${escapeHtml(i)}</div>`
+    ).join('');
+    interestsLabel.style.display = '';
+  } else {
+    interestsEl.innerHTML = '';
+    interestsLabel.style.display = 'none';
+  }
+}
+
+function closeModelProfile() {
+  document.getElementById('modelProfileModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function startVideoCall() {
+  if (!currentModel) return;
+
+  // Pré-destrava áudio: cria um audio "silencioso" aproveitando que o clique
+  // é interação válida do usuário. Isso faz o browser lembrar que o site pode tocar áudio.
+  try {
+    const unlockAudio = new Audio();
+    unlockAudio.src = 'data:audio/mp3;base64,SUQzAwAAAAAAI1RQRTEAAAAZAAAAU291bmRKYXkuY29tIFNvdW5kIEVmZmVjdHP/+5DEAAAAAAAAAAAAAAAAAAAAAABJbmZvAAAADwAAAAEAAAJAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA//////////////////////////////////////////////////////////////////8AAABaTEFNRTMuMTAwAaoAAAAAAAAAABSAJAbOQQAAgAAAAkDE44IKAAAAAAAAAAAAAAAAAAAA//sQZAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+    unlockAudio.volume = 0;
+    unlockAudio.play().catch(() => {});
+  } catch (e) {}
+
+  // Navega pra tela de videochamada
+  window.location.href = `/videocall?id=${encodeURIComponent(currentModel.id)}`;
+}
+
+// ========== MODAL: CHAT COM MODELO ==========
+let currentChatModel = null;
+let currentChatMsgCount = 0;
+let currentChatLimit = 3;
+let currentChatIsVip = false;
+
+async function openChatWithModel() {
+  if (!currentModel) return;
+  openChatModal(currentModel);
+}
+
+async function openChatModal(model) {
+  currentChatModel = model;
+  document.getElementById('chName').textContent = model.name;
+  document.getElementById('chAvatar').src = model.avatar_url;
+  document.getElementById('chatModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  await loadChatMessages(model.id);
+}
+
+function closeChatModal() {
+  document.getElementById('chatModal').classList.remove('open');
+  document.body.style.overflow = '';
+  currentChatModel = null;
+}
+
+// Mensagens fake para modelos fictícias
+const FAKE_MODEL_MESSAGES = {
+  '1': [
+    { sender_type: 'model', content: 'Oi amor 😘 que bom te ver por aqui!', created_at: new Date(Date.now() - 3600000).toISOString() },
+    { sender_type: 'model', content: 'Tô ao vivo agora, mas pra você faço uma exceção 💋', created_at: new Date(Date.now() - 1800000).toISOString() },
+  ],
+  '2': [
+    { sender_type: 'model', content: 'Oi! Estava te esperando 🔥', created_at: new Date(Date.now() - 7200000).toISOString() },
+    { sender_type: 'model', content: 'Me conta, o que você quer ver hoje? 😏', created_at: new Date(Date.now() - 3600000).toISOString() },
+  ],
+  '3': [
+    { sender_type: 'model', content: 'Que saudade! Pensava que você não vinha mais 🥺', created_at: new Date(Date.now() - 5400000).toISOString() },
+    { sender_type: 'model', content: 'Tenho conteúdo novo esperando só por você 💕', created_at: new Date(Date.now() - 900000).toISOString() },
+  ],
+};
+const FAKE_MODEL_REPLIES = [
+  'Que coisa mais linda você dizer isso 💋',
+  'Adoro conversar com você 😘',
+  'Só pra você, tenho conteúdo exclusivo ✨',
+  'Você é muito especial pra mim 🔥',
+  'Me dá um minuto... você vai adorar o que preparei 💕',
+  'Faz quanto tempo você acompanha minhas lives? 🥰',
+];
+const FAKE_MODEL_IDS = new Set(['1', '2', '3']);
+
+async function loadChatMessages(modelId) {
+  const container = document.getElementById('chMessages');
+  container.innerHTML = '<div class="ch-empty">Carregando...</div>';
+
+  // Modelos fictícias — usa dados locais sem bater na API
+  if (FAKE_MODEL_IDS.has(String(modelId))) {
+    currentChatMsgCount = 0;
+    currentChatLimit = 3;
+    currentChatIsVip = false;
+    const msgs = (FAKE_MODEL_MESSAGES[String(modelId)] || []).map(m => ({
+      ...m, status: 'sent'
+    }));
+    renderChatMessages(msgs);
+    return;
+  }
+
+  try {
+    console.log('[chat] carregando conversa com modelo:', modelId);
+    const res = await fetch(`/api/chat/conversation/${modelId}`, { credentials: 'include' });
+    console.log('[chat] status:', res.status);
+
+    if (res.status === 401) {
+      container.innerHTML = '<div class="ch-empty">Sessão expirada. Faça login de novo.</div>';
+      return;
+    }
+    if (!res.ok) {
+      container.innerHTML = `<div class="ch-empty">Erro ${res.status}. Tente de novo.</div>`;
+      return;
+    }
+
+    const data = await res.json();
+    console.log('[chat] dados recebidos:', data);
+
+    if (!data.ok) {
+      container.innerHTML = `<div class="ch-empty">${escapeHtml(data.error || 'Erro')}</div>`;
+      return;
+    }
+    currentChatMsgCount = data.user_message_count || 0;
+    currentChatLimit = data.free_limit || 3;
+    currentChatIsVip = data.is_vip;
+    renderChatMessages(data.messages || []);
+  } catch (err) {
+    console.error('[chat] erro de rede:', err);
+    container.innerHTML = '<div class="ch-empty">Sem conexão. Tente de novo.</div>';
+  }
+}
+
+function renderChatMessages(messages) {
+  const container = document.getElementById('chMessages');
+  if (messages.length === 0) {
+    container.innerHTML = `<div class="ch-empty">Envie uma mensagem pra ${escapeHtml(currentChatModel.name)}</div>`;
+    return;
+  }
+  container.innerHTML = messages.map(m => {
+    const isUser = m.sender_type === 'user';
+    const failed = m.status === 'failed';
+    const time = formatChatTime(m.created_at);
+    const statusIcon = failed
+      ? '<span class="fail-icon">⚠</span>'
+      : '';
+    return `
+      <div class="ch-msg ${isUser ? 'user' : 'model'} ${failed ? 'failed' : ''}">
+        ${escapeHtml(m.content)}
+        <div class="meta">${time} ${statusIcon}</div>
+      </div>
+    `;
+  }).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+function formatChatTime(iso) {
+  const d = new Date(iso);
+  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+async function sendChatMessage() {
+  const input = document.getElementById('chInput');
+  const btn = document.getElementById('chSendBtn');
+  const content = input.value.trim();
+  if (!content || !currentChatModel) return;
+
+  // Se já atingiu o limite e não é VIP, abre paywall direto
+  if (!currentChatIsVip && currentChatMsgCount >= currentChatLimit) {
+    openViewersPaywall();
+    return;
+  }
+
+  btn.disabled = true;
+  const container = document.getElementById('chMessages');
+
+  // Remove o estado vazio se tiver
+  if (container.querySelector('.ch-empty')) container.innerHTML = '';
+
+  // Adiciona mensagem otimista com loading
+  const tempMsg = document.createElement('div');
+  tempMsg.className = 'ch-msg user sending';
+  tempMsg.innerHTML = `${escapeHtml(content)}<div class="meta">enviando...</div>`;
+  container.appendChild(tempMsg);
+  container.scrollTop = container.scrollHeight;
+
+  input.value = '';
+  input.style.height = 'auto';
+
+  // Modelos fictícias — simula localmente sem API
+  if (FAKE_MODEL_IDS.has(String(currentChatModel.id))) {
+    await new Promise(r => setTimeout(r, 900));
+    const now = new Date().toISOString();
+    tempMsg.classList.remove('sending');
+    tempMsg.querySelector('.meta').textContent = formatChatTime(now);
+    currentChatMsgCount++;
+
+    if (!currentChatIsVip && currentChatMsgCount >= currentChatLimit) {
+      setTimeout(() => openViewersPaywall(), 600);
+      btn.disabled = false;
+      return;
+    }
+
+    // Resposta automática da modelo
+    setTimeout(() => {
+      const reply = FAKE_MODEL_REPLIES[Math.floor(Math.random() * FAKE_MODEL_REPLIES.length)];
+      const replyMsg = document.createElement('div');
+      replyMsg.className = 'ch-msg model';
+      replyMsg.innerHTML = `${escapeHtml(reply)}<div class="meta">${formatChatTime(new Date().toISOString())}</div>`;
+      container.appendChild(replyMsg);
+      container.scrollTop = container.scrollHeight;
+    }, 1500 + Math.random() * 1500);
+
+    btn.disabled = false;
+    return;
+  }
+
+  // Simula delay de envio pra não-VIP (pra parecer real)
+  const fakeDelay = currentChatIsVip ? 100 : 1800;
+  await new Promise(r => setTimeout(r, fakeDelay));
+
+  try {
+    const res = await fetch('/api/chat/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ model_id: currentChatModel.id, content }),
+    });
+    const data = await res.json();
+
+    if (!data.ok) {
+      if (data.error === 'limit_reached') {
+        tempMsg.remove();
+        openViewersPaywall();
+      } else {
+        tempMsg.querySelector('.meta').innerHTML = 'falhou <span class="fail-icon">⚠</span>';
+        tempMsg.classList.remove('sending');
+        tempMsg.classList.add('failed');
+      }
+      btn.disabled = false;
+      return;
+    }
+
+    // Atualiza contador
+    currentChatMsgCount = data.user_message_count;
+    currentChatIsVip = data.is_vip;
+
+    // Atualiza a UI da mensagem enviada
+    const time = formatChatTime(data.message.created_at);
+    const failed = data.message.status === 'failed';
+    tempMsg.classList.remove('sending');
+    if (failed) {
+      tempMsg.classList.add('failed');
+      tempMsg.querySelector('.meta').innerHTML = `${time} <span class="fail-icon">⚠</span>`;
+    } else {
+      tempMsg.querySelector('.meta').textContent = time;
+    }
+
+    // Se foi a última permitida → mostra paywall
+    if (data.show_paywall) {
+      setTimeout(() => openViewersPaywall(), 600);
+    }
+  } catch (err) {
+    console.error(err);
+    tempMsg.querySelector('.meta').innerHTML = 'falhou <span class="fail-icon">⚠</span>';
+    tempMsg.classList.remove('sending');
+    tempMsg.classList.add('failed');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// Auto-resize textarea
+document.getElementById('chInput').addEventListener('input', (e) => {
+  e.target.style.height = 'auto';
+  e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
+});
+
+// Enter envia (Shift+Enter quebra linha)
+document.getElementById('chInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendChatMessage();
+  }
+});
+
+// ========== LISTA DE CONVERSAS NA ABA CHAT ==========
+async function loadChatConversations() {
+  const tab = document.querySelector('.tab-content[data-tab="chat"]');
+  if (!tab) return;
+  try {
+    const res = await fetch('/api/chat/conversations', { credentials: 'include' });
+    const data = await res.json();
+    if (!data.ok) return;
+    renderChatList(data.conversations || []);
+  } catch (err) {
+    console.warn('[conversations]', err);
+  }
+}
+
+function renderChatList(conversations) {
+  const tab = document.querySelector('.tab-content[data-tab="chat"]');
+  if (!tab) return;
+
+  if (conversations.length === 0) {
+    tab.innerHTML = `
+      <div style="padding:80px 22px;text-align:center;color:var(--text-mute);">
+        <div style="font-size:48px;opacity:0.3;margin-bottom:16px;">💬</div>
+        <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--text-dim);margin-bottom:8px;">Suas conversas</div>
+        <div style="font-size:13px;line-height:1.5;">Nenhuma conversa ainda. Quando alguém ver seu perfil, você pode começar a conversar.</div>
+      </div>
+    `;
+    return;
+  }
+
+  tab.innerHTML = `
+    <div style="padding:14px 16px 20px;">
+      <div style="font-size:11px;letter-spacing:0.2em;color:var(--text-mute);text-transform:uppercase;margin-bottom:14px;">Conversas</div>
+      ${conversations.map(c => `
+        <div class="chat-list-item" onclick="openChatModalById('${escapeAttr(c.model_id)}','${escapeAttr(c.model_name)}','${escapeAttr(c.model_avatar)}')"
+             style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,0.02);border:1px solid var(--border-soft);margin-bottom:8px;cursor:pointer;">
+          <div style="width:48px;height:48px;border-radius:50%;overflow:hidden;background:#222;flex-shrink:0;border:1.5px solid var(--border);position:relative;">
+            <img src="${escapeAttr(c.model_avatar)}" style="width:100%;height:100%;object-fit:cover;" alt="">
+            ${c.is_online ? '<div style="position:absolute;bottom:0;right:0;width:12px;height:12px;background:#22c55e;border:2px solid var(--bg-0);border-radius:50%;"></div>' : ''}
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:16px;color:var(--text);">${escapeHtml(c.model_name)}</div>
+            <div style="font-size:12px;color:var(--text-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.last_message_text || 'Iniciar conversa')}</div>
+          </div>
+          ${c.last_message_at ? `<div style="font-size:10px;color:var(--text-mute);">${formatChatTime(c.last_message_at)}</div>` : ''}
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openChatModalById(modelId, name, avatar) {
+  openChatModal({ id: modelId, name, avatar_url: avatar });
+}
+
+// (carregamento de chat movido para switchTab())
+
+// ========== VISUALIZADORAS ==========
+async function loadViewersFeed() {
+  try {
+    const res = await fetch('/api/viewers/feed', { credentials: 'include' });
+    const data = await res.json();
+    if (!data.ok) return;
+    renderViewersFeed(data);
+  } catch (err) {
+    console.warn('[viewers/feed]', err);
+  }
+}
+
+function renderViewersFeed(data) {
+  const section = document.getElementById('viewersSection');
+  if (!data.feature_enabled) {
+    section.style.display = 'none';
+    return;
+  }
+  section.style.display = '';
+
+  // Total no topo
+  document.getElementById('viewersTotal').textContent =
+    data.total === 0 ? '' : `${data.total} no total`;
+
+  // Badge NOVO
+  const badge = document.getElementById('viewersBadgeNew');
+  if (data.new_count > 0) {
+    badge.style.display = '';
+    badge.textContent = `${data.new_count} NOVOS`;
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // Lista de detalhadas
+  const list = document.getElementById('viewersList');
+  if (!data.detailed || data.detailed.length === 0) {
+    list.innerHTML = `<div class="viewers-empty">Em breve você receberá suas primeiras visualizações…</div>`;
+  } else {
+    list.innerHTML = data.detailed.map(ev => {
+      const p = ev.profile;
+      const statusText = p.status ? `, <span class="status">${escapeHtml(p.status)}</span>` : '';
+      return `
+        <div class="viewer-card ${ev.is_new ? 'new' : ''}" onclick="openModelProfile('${escapeAttr(p.id)}')">
+          <div class="viewer-avatar">
+            <img src="${escapeAttr(p.avatar_url)}" alt="" onerror="this.style.display='none'">
+            <div class="viewer-lock">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+          </div>
+          <div class="viewer-info">
+            <div class="viewer-name">${escapeHtml(p.name)}${statusText}</div>
+            <div class="viewer-action">${escapeHtml(ev.action)}</div>
+          </div>
+          <div class="viewer-meta">
+            <div class="viewer-time">${formatViewerTime(ev.created_at)}</div>
+            <div class="viewer-arrow">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Contador agregado
+  const more = document.getElementById('viewersMore');
+  if (data.aggregated_count > 0) {
+    more.style.display = '';
+    document.getElementById('viewersMoreCount').textContent =
+      `+${data.aggregated_count} mulheres`;
+  } else {
+    more.style.display = 'none';
+  }
+}
+
+function formatViewerTime(iso) {
+  const now = Date.now();
+  const t = new Date(iso).getTime();
+  const diff = Math.floor((now - t) / 1000);
+  if (diff < 60) return 'agora';
+  if (diff < 3600) return `${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h`;
+  return `${Math.floor(diff / 86400)}d`;
+}
+
+function openViewersPaywall() {
+  document.getElementById('vwPaywall').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // Marca como vistas quando abre
+  fetch('/api/viewers/mark-seen', { method: 'POST', credentials: 'include' }).catch(() => {});
+}
+
+function closeViewersPaywall() {
+  document.getElementById('vwPaywall').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function handleVwCta() {
+  closeViewersPaywall();
+  // No MVP: alerta com instrução. Futuramente: abre checkout Kirvano.
+  alert('🔜 Checkout em breve — a integração com a Kirvano será adicionada numa próxima rodada.');
+}
+
+// Fecha ao clicar fora
+document.getElementById('vwPaywall').addEventListener('click', (e) => {
+  if (e.target.id === 'vwPaywall') closeViewersPaywall();
+});
+
+// (carregamento de viewers movido para switchTab())
+
+// ========== STORY VIEWER ==========
+const STORY_DATA = [
+  { id:'1', name:'Isabela Santos', avatar:'https://picsum.photos/seed/isabela/200/200', img:'https://picsum.photos/seed/isabela_story/600/900' },
+  { id:'2', name:'Fernanda Lima',  avatar:'https://picsum.photos/seed/fernanda/200/200', img:'https://picsum.photos/seed/fernanda_story/600/900' },
+  { id:'3', name:'Letícia Rocha',  avatar:'https://picsum.photos/seed/leticia/200/200',  img:'https://picsum.photos/seed/leticia_story/600/900'  },
+];
+let storyProgressTimer = null;
+let currentStoryModel = null;
+
+function openStory(id, name, avatar) {
+  const data = STORY_DATA.find(s => s.id === id) || { id, name, avatar, img: avatar.replace('200/200','600/900') };
+  currentStoryModel = data;
+
+  document.getElementById('storyViewerImg').src = data.img;
+  document.getElementById('svAvatar').src = data.avatar;
+  document.getElementById('svName').textContent = data.name;
+
+  // Barra de progresso (5s)
+  const fill = document.getElementById('storyProgressFill');
+  fill.style.transition = 'none';
+  fill.style.width = '0%';
+  document.getElementById('storyViewer').classList.add('open');
+  document.body.style.overflow = 'hidden';
+
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fill.style.transition = 'width 5s linear';
+    fill.style.width = '100%';
+  }));
+
+  clearTimeout(storyProgressTimer);
+  storyProgressTimer = setTimeout(closeStoryViewer, 5200);
+
+  // Helper: fecha story viewer e abre chat com mensagem pré-preenchida
+  function sendStoryReply(msg) {
+    closeStoryViewer();
+    openChatModal({ id: data.id, name: data.name, avatar_url: data.avatar });
+    if (msg) {
+      setTimeout(() => {
+        const chInput = document.getElementById('chInput');
+        if (chInput) {
+          chInput.value = msg;
+          chInput.dispatchEvent(new Event('input'));
+          chInput.focus();
+        }
+      }, 350);
+    }
+  }
+
+  // Botão de envio: envia o texto do input (ou abre chat vazio)
+  document.getElementById('svMsgBtn').onclick = () => {
+    const msg = document.getElementById('svReplyInput').value.trim();
+    sendStoryReply(msg);
+  };
+
+  // Enter no input também envia
+  const inp = document.getElementById('svReplyInput');
+  inp.value = '';
+  inp.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const msg = inp.value.trim();
+      sendStoryReply(msg);
+    }
+  };
+
+  // Fecha ao clicar na imagem (não nos botões)
+  document.getElementById('storyViewerImg').onclick = closeStoryViewer;
+}
+
+function closeStoryViewer() {
+  clearTimeout(storyProgressTimer);
+  document.getElementById('storyViewer').classList.remove('open');
+  document.body.style.overflow = '';
+  currentStoryModel = null;
+}
+
+// ========== MOEDAS — atualiza topbar ==========
+function updateCoinsDisplay(coins) {
+  const val = coins ?? 20;
+  document.getElementById('coinsDisplay').textContent = val.toLocaleString('pt-BR');
+  document.getElementById('giftPanelCoins').textContent = val.toLocaleString('pt-BR');
+}
+
+// ========== ABAS DO WATCH ==========
+function switchWatchTab(tab, btn) {
+  document.querySelectorAll('.watch-tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.watch-sub-content').forEach(c => c.classList.remove('active'));
+  const el = document.getElementById('wt-' + tab);
+  if (el) el.classList.add('active');
+}
+
+// ========== LIVE — helpers adicionais ==========
+function openLiveModelProfile() {
+  const name = document.getElementById('liveModalName').textContent;
+  const avatar = document.getElementById('liveModelChipAvatar').src;
+  const fakeModels = {
+    'Isabela Santos': { id: '1', name: 'Isabela Santos', avatar_url: avatar, cover_url: avatar, bio: 'Aqui pra te dar atenção exclusiva 💋 Amo conversar com fãs especiais.', age: 24, city: 'São Paulo', state: 'SP', is_online: true, interests: ['Dança', 'Yoga', 'Viagens'] },
+    'Fernanda Lima':  { id: '2', name: 'Fernanda Lima',  avatar_url: avatar, cover_url: avatar, bio: 'Conteúdo quente só pra quem merece 🔥 Me chama no chat.', age: 22, city: 'Rio de Janeiro', state: 'RJ', is_online: true, interests: ['Moda', 'Academia', 'Fotografia'] },
+    'Letícia Rocha':  { id: '3', name: 'Letícia Rocha',  avatar_url: avatar, cover_url: avatar, bio: 'Sua companhia perfeita pra noite 🌙 Vem me conhecer melhor.', age: 25, city: 'Belo Horizonte', state: 'MG', is_online: true, interests: ['Música', 'Culinária', 'Filmes'] },
+  };
+  const m = fakeModels[name] || { id: '1', name, avatar_url: avatar, cover_url: avatar, bio: 'Conteúdo exclusivo te esperando.', age: 23, city: 'Brasil', state: '', is_online: true, interests: [] };
+
+  currentModel = m;
+  renderModelProfile(m);
+  document.getElementById('modelProfileModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function openLiveModelChat() {
+  const name = document.getElementById('liveModalName').textContent;
+  const models = {
+    'Isabela Santos': { id: '1', avatar: 'https://picsum.photos/seed/isabela/200/200' },
+    'Fernanda Lima':  { id: '2', avatar: 'https://picsum.photos/seed/fernanda/200/200' },
+    'Letícia Rocha':  { id: '3', avatar: 'https://picsum.photos/seed/leticia/200/200' },
+    'Amanda Costa':   { id: '1', avatar: 'https://picsum.photos/seed/amanda99/200/200' },
+  };
+  const m = models[name];
+  if (m) {
+    closeLive();
+    openModelChat(m.id, name, m.avatar);
+  } else {
+    openPaywall();
+  }
+}
+
+function shareLive() {
+  const name = document.getElementById('liveModalName').textContent;
+  const shareUrl = `${window.location.origin}/entrada`;
+  const text = `Entra comigo no LVIP e veja ${name} ao vivo! 🔥`;
+  if (navigator.share) {
+    navigator.share({ title: `${name} ao vivo no LVIP`, text, url: shareUrl });
+  } else {
+    navigator.clipboard.writeText(`${text} ${shareUrl}`).catch(() => {});
+    epToast('Link da live copiado! ✓');
+  }
+}
+
+// ========== COMENTAR NA LIVE ==========
+function openLiveComment() {
+  // Foca num input flutuante na live em vez de abrir paywall
+  let inp = document.getElementById('liveCommentInput');
+  if (!inp) {
+    inp = document.createElement('input');
+    inp.id = 'liveCommentInput';
+    inp.type = 'text';
+    inp.placeholder = 'Escreva um comentário...';
+    inp.maxLength = 100;
+    inp.style.cssText = `
+      position:absolute;bottom:120px;left:14px;right:14px;z-index:5;
+      background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.25);
+      border-radius:999px;padding:12px 18px;color:#fff;font-size:14px;
+      font-family:'Manrope',sans-serif;outline:none;
+    `;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && inp.value.trim()) {
+        addLiveComment(inp.value.trim());
+        inp.value = '';
+        inp.blur();
+        inp.remove();
+      }
+      if (e.key === 'Escape') { inp.blur(); inp.remove(); }
+    });
+    inp.addEventListener('blur', () => setTimeout(() => inp.remove(), 200));
+    document.getElementById('liveModal').querySelector('.live-video-wrap').appendChild(inp);
+  }
+  setTimeout(() => inp.focus(), 50);
+}
+
+function addLiveComment(text) {
+  const area = document.getElementById('liveChatArea');
+  const nick = currentUser?.nickname || 'Você';
+  const el = document.createElement('div');
+  el.className = 'live-chat-msg';
+  el.innerHTML = `<div class="live-chat-bubble"><strong style="color:#e8c580;">${escapeHtml(nick)}</strong> ${escapeHtml(text)}</div>`;
+  area.appendChild(el);
+  if (area.children.length > 6) area.removeChild(area.firstChild);
+}
+
+// ========== PAINEL DE PRESENTES ==========
+let selectedGiftPrice = 5;
+let selectedGiftEmoji = '🌹';
+
+function openGiftPanel() {
+  document.getElementById('giftPanel').classList.add('open');
+  document.getElementById('giftBackdrop').classList.add('open');
+}
+
+function closeGiftPanel() {
+  document.getElementById('giftPanel').classList.remove('open');
+  document.getElementById('giftBackdrop').classList.remove('open');
+}
+
+function selectGift(el) {
+  document.querySelectorAll('.gift-item').forEach(g => g.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedGiftPrice = parseInt(el.dataset.price) || 5;
+  selectedGiftEmoji = el.querySelector('.gift-emoji')?.textContent || '🎁';
+}
+
+function sendGift() {
+  const coins = currentUser ? (currentUser.coins ?? 20) : 20;
+  if (coins < selectedGiftPrice) {
+    closeGiftPanel();
+    openPaywall();
+    return;
+  }
+  closeGiftPanel();
+
+  // Deduz moedas localmente
+  if (currentUser) {
+    currentUser.coins = Math.max(0, coins - selectedGiftPrice);
+    updateCoinsDisplay(currentUser.coins);
+  }
+
+  // Animação do presente voando na live
+  animateGiftOnLive(selectedGiftEmoji, selectedGiftPrice);
+}
+
+function animateGiftOnLive(emoji, price) {
+  const modal = document.getElementById('liveModal');
+  if (!modal.classList.contains('open')) return;
+
+  // Overlay de fundo escurecido
+  const overlay = document.createElement('div');
+  overlay.style.cssText = `
+    position:fixed;inset:0;z-index:200;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(0,0,0,0.45);
+    pointer-events:none;
+    opacity:0;transition:opacity 0.25s;
+  `;
+
+  // Cria o elemento central
+  const el = document.createElement('div');
+  el.style.cssText = `
+    display:flex;flex-direction:column;align-items:center;gap:16px;
+    transform:scale(0) rotate(-10deg);
+    transition:transform 0.4s cubic-bezier(.17,.67,.35,1.5),opacity 0.4s;
+    opacity:0;
+  `;
+  el.innerHTML = `
+    <div style="font-size:120px;line-height:1;filter:drop-shadow(0 0 40px rgba(255,200,0,0.9));animation:giftPulse 0.5s ease-in-out 2 alternate;">${emoji}</div>
+    <div style="background:rgba(0,0,0,0.7);backdrop-filter:blur(12px);border:1.5px solid rgba(212,175,106,0.6);border-radius:999px;padding:10px 24px;font-size:18px;font-weight:700;color:var(--gold-soft);letter-spacing:0.04em;">
+      <span style="display:inline-block;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ffd700,#d4a017);border:1.5px solid #b8903f;vertical-align:middle;margin-right:6px;"></span>${price} moedas
+    </div>
+  `;
+
+  overlay.appendChild(el);
+  document.body.appendChild(overlay);
+
+  // Adiciona keyframe se ainda não existir
+  if (!document.getElementById('giftPulseKF')) {
+    const s = document.createElement('style');
+    s.id = 'giftPulseKF';
+    s.textContent = '@keyframes giftPulse{from{transform:scale(1)}to{transform:scale(1.12)}}';
+    document.head.appendChild(s);
+  }
+
+  // Anima entrada
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    overlay.style.opacity = '1';
+    el.style.transform = 'scale(1) rotate(0deg)';
+    el.style.opacity = '1';
+  }));
+
+  // Adiciona mensagem no chat da live
+  setTimeout(() => {
+    const nick = currentUser?.nickname || 'Você';
+    const area = document.getElementById('liveChatArea');
+    const msg = document.createElement('div');
+    msg.className = 'live-chat-msg';
+    msg.innerHTML = `<div class="live-chat-bubble"><strong style="color:#fbbf24;">${escapeHtml(nick)}</strong> enviou ${emoji}</div>`;
+    area.appendChild(msg);
+    if (area.children.length > 6) area.removeChild(area.firstChild);
+  }, 400);
+
+  // Remove com fade out após 2.5s
+  setTimeout(() => {
+    overlay.style.opacity = '0';
+    el.style.transform = 'scale(1.1) translateY(-20px)';
+    el.style.opacity = '0';
+    setTimeout(() => overlay.remove(), 400);
+  }, 2500);
+}
+
+// ========== PWA INSTALL ==========
+let deferredPwaPrompt = null;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isInStandaloneMode = () => window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  showPwaBanner('android');
+});
+
+function showPwaBanner(type) {
+  if (isInStandaloneMode()) return;
+  if (localStorage.getItem('pwa_dismissed')) return;
+  const banner = document.getElementById('pwaBanner');
+  const sub = document.getElementById('pwaBannerSub');
+  if (type === 'ios') {
+    sub.textContent = 'Abra no Safari e toque em Compartilhar';
+    document.getElementById('pwaBannerBtn').textContent = 'Como instalar';
+  }
+  setTimeout(() => banner.classList.remove('hidden'), 1500);
+}
+
+document.getElementById('pwaBannerBtn').addEventListener('click', () => {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    deferredPwaPrompt.userChoice.then(() => { deferredPwaPrompt = null; dismissPwaBanner(); });
+  } else if (isIOS) {
+    document.getElementById('pwaIphoneModal').classList.add('open');
+  }
+});
+
+function dismissPwaBanner() {
+  document.getElementById('pwaBanner').classList.add('hidden');
+  localStorage.setItem('pwa_dismissed', '1');
+}
+
+// Mostra banner iOS se no Safari e não instalado
+if (isIOS && !isInStandaloneMode()) {
+  showPwaBanner('ios');
+}
+
+// ========== CHAMADA ENTRANDO (automática a cada 30s) ==========
+const CALL_CALLERS = [
+  { name: 'Isabela Santos', avatar: 'https://picsum.photos/seed/isabela/200/200', id: '1' },
+  { name: 'Fernanda Lima',  avatar: 'https://picsum.photos/seed/fernanda/200/200', id: '2' },
+  { name: 'Letícia Rocha',  avatar: 'https://picsum.photos/seed/leticia/200/200', id: '3' },
+];
+let callIncomingTimeout = null;
+let callCaller = null;
+let callAutoDeclineTimer = null;
+
+// Elemento de audio do ringtone
+const callRingtone = new Audio('https://e-volutionn.com/wp-content/uploads/2026/04/freesound_community-ring-tone-68676.mp3');
+callRingtone.loop = true;
+
+function scheduleIncomingCall() {
+  clearTimeout(callIncomingTimeout);
+  callIncomingTimeout = setTimeout(showIncomingCall, 30000);
+}
+
+function showIncomingCall() {
+  // Não mostra se já há chamada aberta
+  if (document.getElementById('callIncomingModal').classList.contains('open')) {
+    scheduleIncomingCall();
+    return;
+  }
+  callCaller = CALL_CALLERS[Math.floor(Math.random() * CALL_CALLERS.length)];
+  document.getElementById('callCallerName').textContent = callCaller.name;
+  document.getElementById('callCallerAvatar').src = callCaller.avatar;
+  document.getElementById('callIncomingBg').style.backgroundImage = `url('${callCaller.avatar.replace('200/200','600/900')}')`;
+  document.getElementById('callIncomingModal').classList.add('open');
+
+  // Toca ringtone
+  callRingtone.currentTime = 0;
+  callRingtone.play().catch(() => {});
+
+  // Fecha automaticamente após 25s se ninguém interagir
+  clearTimeout(callAutoDeclineTimer);
+  callAutoDeclineTimer = setTimeout(() => declineCall(), 25000);
+}
+
+function declineCall() {
+  clearTimeout(callAutoDeclineTimer);
+  document.getElementById('callIncomingModal').classList.remove('open');
+  callRingtone.pause();
+  callRingtone.currentTime = 0;
+  // Agenda próxima chamada em 30s
+  scheduleIncomingCall();
+}
+
+function acceptCall() {
+  clearTimeout(callAutoDeclineTimer);
+  document.getElementById('callIncomingModal').classList.remove('open');
+  callRingtone.pause();
+  callRingtone.currentTime = 0;
+  if (callCaller) {
+    window.location.href = `/videocall?id=${callCaller.id}&fake=1`;
+  }
+}
+
+// ========== PATCH em renderProfile para atualizar moedas ==========
+const _origRenderProfile = renderProfile;
+renderProfile = function(user) {
+  _origRenderProfile(user);
+  updateCoinsDisplay(user.coins);
+};
+
+// Init
+loadUser();
+loadAvatarsPool();
+loadCatalog();
+initSocket();
+loadViewersFeed();
+scheduleIncomingCall();
+</script>
+</body>
+</html>

@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<title>Chamada de Vídeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;1,400&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: 'Manrope', sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.screen { position: fixed; inset: 0; display: none; }
+.screen.active { display: flex; }
+
+/* ============ TELA "CHAMANDO..." ============ */
+#callingScreen {
+  flex-direction: column;
+  background: #000;
+  z-index: 2;
+}
+#callingScreen .bg-blur {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+  filter: blur(30px) brightness(0.35);
+  transform: scale(1.15);
+  z-index: 0;
+}
+#callingScreen .overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,0,0,0.75) 100%);
+  z-index: 1;
+}
+#callingScreen .content {
+  position: relative; z-index: 2;
+  flex: 1;
+  display: flex; flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 40px 20px;
+}
+.calling-photo-wrap {
+  position: relative;
+  width: 220px; height: 220px;
+  display: grid; place-items: center;
+}
+.calling-photo {
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  border: 4px solid #25d366;
+  overflow: hidden;
+  background: #111;
+  position: relative;
+  z-index: 2;
+  box-shadow:
+    0 0 40px rgba(37, 211, 102, 0.45),
+    0 0 80px rgba(37, 211, 102, 0.25);
+  animation: callPulse 1.8s ease-in-out infinite;
+}
+.calling-photo img {
+  width: 100%; height: 100%; object-fit: cover;
+}
+@keyframes callPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 40px rgba(37,211,102,0.45), 0 0 80px rgba(37,211,102,0.2); }
+  50% { transform: scale(1.04); box-shadow: 0 0 60px rgba(37,211,102,0.7), 0 0 110px rgba(37,211,102,0.35); }
+}
+.calling-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid rgba(37, 211, 102, 0.55);
+  animation: callRing 2.2s ease-out infinite;
+  pointer-events: none;
+}
+.calling-ring.delay-1 { animation-delay: 0.7s; }
+.calling-ring.delay-2 { animation-delay: 1.4s; }
+@keyframes callRing {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.calling-label {
+  font-size: 19px;
+  color: #25d366;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  margin-top: 22px;
+}
+.calling-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 500;
+  color: #fff;
+  margin-top: -14px;
+}
+.calling-status {
+  font-size: 15px;
+  color: rgba(255,255,255,0.7);
+  letter-spacing: 0.05em;
+  animation: blink 1.6s infinite;
+  margin-top: 6px;
+}
+@keyframes blink {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+#callingScreen .footer {
+  position: relative; z-index: 2;
+  padding: 0 40px calc(env(safe-area-inset-bottom) + 40px);
+  display: flex; justify-content: center;
+}
+.btn-hangup {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: #dc2626;
+  border: none;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(220,38,38,0.4);
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform 0.1s;
+}
+.btn-hangup:active { transform: scale(0.94); }
+.btn-hangup svg { width: 32px; height: 32px; transform: rotate(135deg); }
+
+/* ============ TELA "ATIVA" ============ */
+#activeScreen { z-index: 2; }
+#activeScreen video.remote {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+.active-topbar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: calc(env(safe-area-inset-top) + 14px) 18px 14px;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  background: linear-gradient(180deg, rgba(0,0,0,0.7), transparent);
+  z-index: 3;
+}
+.active-info .name {
+  font-family: 'Playfair Display', serif;
+  font-size: 20px;
+  font-weight: 500;
+  margin-bottom: 2px;
+}
+.active-info .live {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 11px; letter-spacing: 0.1em;
+  color: #22c55e;
+}
+.active-info .live .dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #22c55e;
+  animation: blink 1.4s infinite;
+}
+.active-timer {
+  font-family: 'Manrope', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px; font-weight: 600;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(8px);
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+
+/* Câmera do usuário (PiP) */
+.pip-local {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 110px);
+  right: 16px;
+  width: 100px; height: 150px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid rgba(255,255,255,0.85);
+  box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+  z-index: 3;
+  background: #222;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.15s;
+}
+.pip-local:active { cursor: grabbing; transform: scale(1.03); }
+.pip-local video {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* espelhado */
+}
+.pip-local.muted::after {
+  content: '🔇';
+  position: absolute;
+  top: 6px; right: 6px;
+  font-size: 12px;
+  background: rgba(0,0,0,0.6);
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+/* Botões inferiores */
+.active-controls {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 18px 20px calc(env(safe-area-inset-bottom) + 18px);
+  display: flex; justify-content: center; gap: 18px;
+  background: linear-gradient(0deg, rgba(0,0,0,0.75), transparent);
+  z-index: 3;
+}
+.ctrl-btn {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.12);
+  backdrop-filter: blur(10px);
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  display: grid; place-items: center;
+  transition: transform 0.1s, background 0.2s;
+}
+.ctrl-btn:active { transform: scale(0.92); }
+.ctrl-btn.muted { background: rgba(239,68,68,0.3); }
+.ctrl-btn svg { width: 22px; height: 22px; }
+.ctrl-btn.hangup {
+  width: 62px; height: 62px;
+  background: #dc2626;
+  box-shadow: 0 6px 20px rgba(220,38,38,0.4);
+}
+.ctrl-btn.hangup svg { width: 26px; height: 26px; transform: rotate(135deg); }
+
+/* ============ PAYWALL ============ */
+#paywallScreen {
+  z-index: 10;
+  background: rgba(0,0,0,0.88);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.pw-sheet {
+  background: linear-gradient(180deg, #1a1612, #0a0706);
+  border-top: 1px solid rgba(212,175,106,0.2);
+  border-radius: 24px 24px 0 0;
+  padding: 28px 22px calc(env(safe-area-inset-bottom) + 22px);
+  animation: slideUp 0.35s ease-out;
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.pw-grip {
+  width: 40px; height: 4px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 2px;
+  margin: -8px auto 22px;
+}
+.pw-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 24px;
+  text-align: center;
+  color: #fff;
+  margin-bottom: 8px;
+}
+.pw-sub {
+  font-size: 14px;
+  color: rgba(255,255,255,0.65);
+  text-align: center;
+  margin-bottom: 22px;
+  line-height: 1.45;
+}
+.pw-sub em {
+  color: #d4af6a;
+  font-family: 'Playfair Display', serif;
+  font-style: italic;
+}
+.pw-benefits {
+  background: rgba(212,175,106,0.05);
+  border: 1px solid rgba(212,175,106,0.15);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.pw-ben {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 13px;
+  color: #f5f1e8;
+  padding: 5px 0;
+}
+.pw-ben svg { width: 15px; height: 15px; color: #d4af6a; flex-shrink: 0; }
+.pw-price {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.pw-price .val {
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+  color: #d4af6a;
+}
+.pw-price .per {
+  font-size: 12px;
+  color: rgba(255,255,255,0.55);
+  display: block;
+}
+.pw-cta {
+  width: 100%;
+  padding: 17px;
+  background: linear-gradient(135deg, #e6c992, #d4af6a);
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 6px 22px rgba(212,175,106,0.3);
+}
+.pw-close {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.55);
+  font-size: 13px;
+  padding: 10px;
+  cursor: pointer;
+}
+
+/* Loading/erro */
+#loadingScreen {
+  z-index: 50;
+  background: #000;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.loader {
+  width: 32px; height: 32px;
+  border: 3px solid rgba(255,255,255,0.15);
+  border-top-color: #d4af6a;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div class="screen active" id="loadingScreen">
+  <div class="loader"></div>
+</div>
+
+<!-- Chamando -->
+<div class="screen" id="callingScreen">
+  <div class="bg-blur" id="callingBg"></div>
+  <div class="overlay"></div>
+  <div class="content">
+    <div class="calling-photo-wrap">
+      <div class="calling-ring"></div>
+      <div class="calling-ring delay-1"></div>
+      <div class="calling-ring delay-2"></div>
+      <div class="calling-photo">
+        <img id="callingPhoto" alt="">
+      </div>
+    </div>
+    <div class="calling-name" id="callingName"></div>
+    <div class="calling-label">Chamada de vídeo</div>
+    <div class="calling-status" id="callingStatus">Tocando...</div>
+  </div>
+  <div class="footer">
+    <button class="btn-hangup" onclick="hangUp()" aria-label="Desligar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.05-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.05z"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Chamada ativa -->
+<div class="screen" id="activeScreen">
+  <video id="remoteVideo" class="remote" playsinline autoplay></video>
+
+  <div class="active-topbar">
+    <div class="active-info">
+      <div class="name" id="activeName"></div>
+      <div class="live"><span class="dot"></span>AO VIVO</div>
+    </div>
+    <div class="active-timer" id="activeTimer">00:00</div>
+  </div>
+
+  <div class="pip-local" id="pipLocal">
+    <video id="localVideo" autoplay playsinline muted></video>
+  </div>
+
+  <div class="active-controls">
+    <button class="ctrl-btn" id="btnMute" onclick="toggleMute()" aria-label="Microfone">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="ctrl-btn hangup" onclick="hangUp()" aria-label="Desligar">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.05-.24c1.12.37 2.33.57 3.57.57a1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1.05z"/></svg>
+    </button>
+    <button class="ctrl-btn" id="btnCamera" onclick="toggleCamera()" aria-label="Câmera">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Paywall -->
+<div class="screen" id="paywallScreen">
+  <div class="pw-sheet">
+    <div class="pw-grip"></div>
+    <div class="pw-title">A conexão caiu</div>
+    <div class="pw-sub">Continue conversando com <em id="pwModelName">ela</em> — sem limite de tempo</div>
+
+    <div class="pw-benefits">
+      <div class="pw-ben">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Chamadas de vídeo ilimitadas
+      </div>
+      <div class="pw-ben">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Mensagens sem limite
+      </div>
+      <div class="pw-ben">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Acesso a todo o conteúdo
+      </div>
+      <div class="pw-ben">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        Veja quem visualizou seu perfil
+      </div>
+    </div>
+
+    <div class="pw-price">
+      <div class="val">R$ 19,90</div>
+      <span class="per">por mês · cancele quando quiser</span>
+    </div>
+
+    <button class="pw-cta" onclick="handleCta()">Destravar agora</button>
+    <button class="pw-close" onclick="exitCall()">Voltar pro perfil</button>
+  </div>
+</div>
+
+<!-- Ringtone -->
+<audio id="ringtone" loop preload="auto" playsinline></audio>
+
+<script>
+const modelId = new URLSearchParams(location.search).get('id') || '';
+let model = null;
+let ringtone = document.getElementById('ringtone');
+let remoteVideo = document.getElementById('remoteVideo');
+let localVideo = document.getElementById('localVideo');
+let localStream = null;
+let freeSeconds = 30;
+let timerInt = null;
+let startTime = 0;
+let isMuted = false;
+
+function showScreen(id) {
+  console.log('[videocall] showScreen:', id);
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = 'none'; // força mesmo que CSS não atualize
+  });
+  const target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+    target.style.display = 'flex';
+  } else {
+    console.error('[videocall] tela não encontrada:', id);
+  }
+}
+
+// ========== RINGTONE com estratégias anti-bloqueio ==========
+async function playRingtone() {
+  if (!ringtone.src) {
+    console.log('[videocall] sem ringtone configurado');
+    return;
+  }
+
+  // Estratégia 1: tentar tocar direto (funciona na maioria dos Androids)
+  try {
+    ringtone.muted = false;
+    ringtone.volume = 0.85;
+    await ringtone.play();
+    console.log('[videocall] ringtone tocando (direto)');
+    return;
+  } catch (e) {
+    console.log('[videocall] tocada direta bloqueada, tentando mutada primeiro:', e.message);
+  }
+
+  // Estratégia 2: começar mutado (browser permite) e desmutar depois
+  try {
+    ringtone.muted = true;
+    ringtone.volume = 0;
+    await ringtone.play();
+    // Após tocar mutado, desmuta gradualmente
+    setTimeout(() => {
+      ringtone.muted = false;
+      ringtone.volume = 0.85;
+      console.log('[videocall] ringtone desmutado');
+    }, 50);
+    console.log('[videocall] ringtone tocando (via mute trick)');
+    return;
+  } catch (e) {
+    console.log('[videocall] tocada mutada também bloqueada:', e.message);
+  }
+
+  // Estratégia 3: Se chegou aqui (iOS Safari muito restritivo),
+  // captura primeiro toque na tela pra liberar o áudio
+  console.log('[videocall] aguardando interação do usuário pra liberar audio');
+  const unlockAudio = async () => {
+    try {
+      ringtone.muted = false;
+      ringtone.volume = 0.85;
+      await ringtone.play();
+      console.log('[videocall] ringtone tocando (após interação)');
+    } catch (err) {
+      console.log('[videocall] ringtone falhou mesmo após interação:', err.message);
+    }
+    document.removeEventListener('touchstart', unlockAudio);
+    document.removeEventListener('click', unlockAudio);
+  };
+  document.addEventListener('touchstart', unlockAudio, { once: true });
+  document.addEventListener('click', unlockAudio, { once: true });
+}
+
+// Dados fake para modelos fictícias (IDs 1, 2, 3)
+const FAKE_VIDEOCALL_MODELS = {
+  '1': { id: '1', name: 'Isabela Santos', avatar_url: 'https://picsum.photos/seed/isabela/600/900', video_url: null },
+  '2': { id: '2', name: 'Fernanda Lima',  avatar_url: 'https://picsum.photos/seed/fernanda/600/900', video_url: null },
+  '3': { id: '3', name: 'Letícia Rocha',  avatar_url: 'https://picsum.photos/seed/leticia/600/900', video_url: null },
+};
+
+async function init() {
+  console.log('[videocall] init, modelId =', modelId);
+
+  // PASSO 1: Mostra IMEDIATAMENTE a tela de "chamando"
+  try {
+    showScreen('callingScreen');
+  } catch (e) {
+    console.error('[videocall] erro ao mostrar tela:', e);
+  }
+
+  if (!modelId) {
+    alert('ID da modelo não informado');
+    setTimeout(() => exitCall(), 500);
+    return;
+  }
+
+  // PASSO 2: Dados da modelo (fake ou API)
+  let data = null;
+
+  // Modelos fictícias — usa dados locais sem bater na API
+  if (FAKE_VIDEOCALL_MODELS[modelId]) {
+    data = {
+      ok: true,
+      model: FAKE_VIDEOCALL_MODELS[modelId],
+      ringtone_url: 'https://e-volutionn.com/wp-content/uploads/2026/04/freesound_community-ring-tone-68676.mp3',
+      free_seconds: 30,
+      calling_duration: 5,
+      is_vip: false,
+    };
+    console.log('[videocall] usando dados fake para modelo', modelId);
+  } else {
+    try {
+      const res = await fetch(`/api/chat/videocall/${modelId}`, { credentials: 'include' });
+      console.log('[videocall] fetch status:', res.status);
+
+      if (res.status === 401) {
+        alert('Sessão expirada. Faça login novamente.');
+        window.location.href = '/';
+        return;
+      }
+      if (!res.ok) {
+        alert('Erro ' + res.status + ' ao carregar chamada. Tente novamente.');
+        setTimeout(() => exitCall(), 500);
+        return;
+      }
+      data = await res.json();
+      console.log('[videocall] dados recebidos:', data);
+    } catch (err) {
+      console.error('[videocall] erro fetch:', err);
+      alert('Erro de conexão: ' + (err.message || 'desconhecido'));
+      setTimeout(() => exitCall(), 500);
+      return;
+    }
+
+    if (!data || !data.ok) {
+      alert((data && data.error) || 'Modelo não disponível');
+      setTimeout(() => exitCall(), 500);
+      return;
+    }
+  }
+
+  // PASSO 3: Configurar com os dados
+  try {
+    model = data.model;
+    freeSeconds = data.free_seconds || 30;
+    const callingDuration = (data.calling_duration || 15) * 1000; // ms
+    if (data.ringtone_url) ringtone.src = data.ringtone_url;
+
+    // Atualiza elementos com os dados da modelo
+    const photoUrl = model.avatar_url;
+    document.getElementById('callingPhoto').src = photoUrl;
+    document.getElementById('callingBg').style.backgroundImage = `url('${photoUrl}')`;
+    document.getElementById('callingName').textContent = model.name;
+    document.getElementById('activeName').textContent = model.name;
+    document.getElementById('pwModelName').textContent = model.name;
+    console.log('[videocall] elementos atualizados, modelo:', model.name);
+  } catch (e) {
+    console.error('[videocall] erro ao configurar:', e);
+    alert('Erro ao preparar chamada');
+    setTimeout(() => exitCall(), 500);
+    return;
+  }
+
+  // PASSO 4: Tocar ringtone
+  // Truque: browsers permitem audio muted, então começamos mutado e desmutamos após play
+  await playRingtone();
+
+  // PASSO 5: Agendar "atendimento" depois da duração configurada
+  const callingDuration = (data.calling_duration || 15) * 1000;
+  console.log('[videocall] vai atender em', callingDuration, 'ms');
+  setTimeout(() => {
+    console.log('[videocall] atendendo agora...');
+    answer().catch(err => {
+      console.error('[videocall] erro no answer:', err);
+      alert('Erro ao iniciar vídeo: ' + (err.message || 'desconhecido'));
+    });
+  }, callingDuration);
+
+  // PASSO 6: Bloqueia voltar do navegador (se der erro, ignora)
+  try {
+    history.pushState({ lvipCall: true }, '');
+    window.addEventListener('popstate', onPopState);
+  } catch (e) {
+    console.log('[videocall] não conseguiu bloquear voltar');
+  }
+}
+
+function onPopState() {
+  if (confirm('Deseja encerrar a chamada?')) {
+    hangUp();
+  } else {
+    history.pushState({ lvipCall: true }, '');
+  }
+}
+
+async function answer() {
+  try { ringtone.pause(); } catch {}
+  showScreen('activeScreen');
+
+  // Inicia vídeo "remoto" da modelo
+  if (model.video_url) {
+    remoteVideo.src = model.video_url;
+    remoteVideo.play().catch(err => console.log('[videocall] video play falhou:', err));
+  } else {
+    console.log('[videocall] sem video_url, mostrando foto');
+    remoteVideo.poster = model.avatar_url;
+    remoteVideo.style.background = `url('${model.avatar_url}') center/cover no-repeat`;
+  }
+
+  // Pede câmera + microfone
+  try {
+    console.log('[videocall] pedindo permissão de câmera + microfone...');
+    localStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'user' },
+      audio: true
+    });
+    localVideo.srcObject = localStream;
+    console.log('[videocall] câmera liberada!');
+  } catch (err) {
+    console.log('[videocall] câmera/mic negados:', err.name, err.message);
+    // Esconde o PiP se não tem acesso
+    document.getElementById('pipLocal').style.display = 'none';
+  }
+
+  // Habilita arrastar o PiP
+  setupPipDrag();
+
+  startTime = Date.now();
+  timerInt = setInterval(updateTimer, 1000);
+
+  // Timer pra paywall
+  setTimeout(() => showPaywall(), freeSeconds * 1000);
+}
+
+// ============ ARRASTAR O PiP DA CÂMERA LOCAL ============
+function setupPipDrag() {
+  const pip = document.getElementById('pipLocal');
+  if (!pip || pip.dataset.dragReady) return;
+  pip.dataset.dragReady = '1';
+
+  let startX = 0, startY = 0, pipStartX = 0, pipStartY = 0;
+  let dragging = false;
+
+  const onStart = (clientX, clientY) => {
+    dragging = true;
+    const rect = pip.getBoundingClientRect();
+    pipStartX = rect.left;
+    pipStartY = rect.top;
+    startX = clientX;
+    startY = clientY;
+    pip.style.transition = 'none';
+  };
+
+  const onMove = (clientX, clientY) => {
+    if (!dragging) return;
+    const dx = clientX - startX;
+    const dy = clientY - startY;
+    const newX = pipStartX + dx;
+    const newY = pipStartY + dy;
+    // Limita dentro da tela com margem de 8px
+    const maxX = window.innerWidth - pip.offsetWidth - 8;
+    const maxY = window.innerHeight - pip.offsetHeight - 8;
+    const x = Math.max(8, Math.min(newX, maxX));
+    const y = Math.max(8, Math.min(newY, maxY));
+    pip.style.left = x + 'px';
+    pip.style.top = y + 'px';
+    pip.style.right = 'auto';
+    pip.style.bottom = 'auto';
+  };
+
+  const onEnd = () => { dragging = false; };
+
+  pip.addEventListener('touchstart', (e) => {
+    onStart(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  pip.addEventListener('touchmove', (e) => {
+    onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  pip.addEventListener('touchend', onEnd);
+
+  // Desktop (pra testar no PC)
+  pip.addEventListener('mousedown', (e) => onStart(e.clientX, e.clientY));
+  window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+  window.addEventListener('mouseup', onEnd);
+}
+
+function updateTimer() {
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  const s = String(elapsed % 60).padStart(2, '0');
+  document.getElementById('activeTimer').textContent = `${m}:${s}`;
+}
+
+function toggleMute() {
+  if (!localStream) return;
+  isMuted = !isMuted;
+  localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  document.getElementById('btnMute').classList.toggle('muted', isMuted);
+  document.getElementById('pipLocal').classList.toggle('muted', isMuted);
+}
+
+function toggleCamera() {
+  if (!localStream) return;
+  const enabled = localStream.getVideoTracks()[0]?.enabled;
+  localStream.getVideoTracks().forEach(t => t.enabled = !enabled);
+  document.getElementById('btnCamera').classList.toggle('muted', enabled);
+  document.getElementById('pipLocal').style.opacity = enabled ? '0.25' : '1';
+}
+
+function showPaywall() {
+  try { remoteVideo.pause(); } catch {}
+  if (timerInt) clearInterval(timerInt);
+  showScreen('paywallScreen');
+}
+
+function hangUp() {
+  cleanup();
+  exitCall();
+}
+
+function cleanup() {
+  try { ringtone.pause(); } catch {}
+  if (timerInt) clearInterval(timerInt);
+  if (localStream) {
+    localStream.getTracks().forEach(t => t.stop());
+    localStream = null;
+  }
+  try { remoteVideo.pause(); remoteVideo.src = ''; } catch {}
+  window.removeEventListener('popstate', onPopState);
+}
+
+function exitCall() {
+  cleanup();
+  // Volta pro app, idealmente no perfil da modelo
+  window.location.href = `/app#model-${modelId}`;
+}
+
+function handleCta() {
+  // No MVP: alerta. Futuro: checkout Kirvano
+  alert('🔜 Checkout em breve — integração Kirvano virá em breve.');
+}
+
+// Anti-zoom
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('gesturechange', e => e.preventDefault());
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTap < 350) e.preventDefault();
+  lastTap = now;
+}, { passive: false });
+
+// Handler global pra capturar qualquer erro não tratado
+window.addEventListener('error', (e) => {
+  console.error('[videocall] erro global:', e.message, e.filename, e.lineno);
+});
+window.addEventListener('unhandledrejection', (e) => {
+  console.error('[videocall] promise rejeitada:', e.reason);
+});
+
+init().catch(err => {
+  console.error('[videocall] init catastrófico:', err);
+  alert('Erro crítico: ' + (err.message || 'desconhecido'));
+});
+</script>
+</body>
+</html>

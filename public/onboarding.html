@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#050305">
+<title>LVIP</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Cormorant+Garamond:ital,wght@1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --bg-0: #050305;
+  --text: #f5f1e8;
+  --text-dim: #a8a099;
+  --text-mute: #6b6660;
+  --gold: #d4af6a;
+  --gold-soft: #e8c580;
+  --gold-deep: #b8903f;
+  --danger: #d4685a;
+  --border: rgba(212,175,106,0.22);
+  --border-soft: rgba(212,175,106,0.1);
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-0);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at top, rgba(212,175,106,0.08), transparent 55%),
+    var(--bg-0);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ── Header com progresso ── */
+.header {
+  display: flex;
+  align-items: center;
+  padding: 20px 22px 16px;
+  gap: 14px;
+}
+.back {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-soft);
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.back svg { width: 16px; height: 16px; }
+.back:disabled { opacity: 0.3; pointer-events: none; }
+
+.progress-bar {
+  flex: 1;
+  height: 4px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+  transition: width 0.4s cubic-bezier(.4,.2,.2,1);
+  border-radius: 999px;
+}
+.step-counter {
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.1em;
+  font-weight: 600;
+  min-width: 32px;
+  text-align: right;
+}
+
+/* ── Conteúdo das etapas ── */
+.content {
+  padding: 30px 28px 40px;
+  min-height: calc(100dvh - 80px);
+  display: flex;
+  flex-direction: column;
+}
+
+.step {
+  display: none;
+  animation: fadeIn 0.35s ease-out;
+  flex: 1;
+  flex-direction: column;
+}
+.step.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.step-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 26px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  margin-bottom: 8px;
+}
+.step-title .italic {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  color: var(--gold-soft);
+}
+.step-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-bottom: 32px;
+}
+
+/* ── Inputs ── */
+.input, .select {
+  width: 100%;
+  padding: 16px 18px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  font-size: 15px;
+  outline: none;
+  transition: all 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.input:focus, .select:focus {
+  border-color: var(--gold);
+  background: rgba(212,175,106,0.05);
+}
+.input::placeholder { color: var(--text-mute); }
+.input.error { border-color: var(--danger); }
+
+.error-msg {
+  color: var(--danger);
+  font-size: 12px;
+  padding: 6px 4px 0;
+  min-height: 20px;
+}
+
+/* ── Botão de geolocalização ── */
+.geo-btn {
+  width: 100%;
+  padding: 14px 18px;
+  background: rgba(212,175,106,0.08);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  color: var(--gold-soft);
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.geo-btn:active { transform: scale(0.98); }
+.geo-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.geo-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.geo-btn.loading svg { animation: spin 1s linear infinite; }
+
+.geo-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 14px;
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.geo-divider::before, .geo-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-soft);
+}
+
+/* ── CTA fixo no rodapé ── */
+.footer-cta {
+  margin-top: auto;
+  padding-top: 24px;
+}
+.btn-primary {
+  width: 100%;
+  padding: 18px 24px;
+  background: linear-gradient(135deg, var(--gold-soft), var(--gold));
+  color: #0a0706;
+  border: none;
+  border-radius: 14px;
+  font-family: 'Manrope', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.25s;
+  box-shadow: 0 10px 30px rgba(212,175,106,0.25);
+}
+.btn-primary:active { transform: translateY(1px); }
+.btn-primary:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.skip {
+  display: block;
+  margin: 12px auto 0;
+  font-size: 12px;
+  color: var(--text-mute);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px;
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(10,7,6,0.25);
+  border-top-color: #0a0706;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <button class="back" id="btnBack" aria-label="Voltar" disabled>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="15 18 9 12 15 6"/>
+    </svg>
+  </button>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progressFill" style="width: 50%"></div>
+  </div>
+  <div class="step-counter" id="stepCounter">1 / 2</div>
+</div>
+
+<div class="content">
+
+  <!-- Etapa 1: Nome / Apelido -->
+  <div class="step active" data-step="1">
+    <h2 class="step-title">Como quer ser <span class="italic">chamado</span>?</h2>
+    <p class="step-sub">Esse será seu nome dentro do LVIP. Pode ser apelido mesmo.</p>
+    <input
+      class="input"
+      id="nickname"
+      type="text"
+      placeholder="Seu nome ou apelido"
+      maxlength="30"
+      autocomplete="off"
+      autocapitalize="words"
+    >
+    <div class="error-msg" id="nicknameError"></div>
+    <div class="footer-cta">
+      <button class="btn-primary" id="nextBtn1">Continuar</button>
+    </div>
+  </div>
+
+  <!-- Etapa 2: Localização -->
+  <div class="step" data-step="2">
+    <h2 class="step-title">De onde você <span class="italic">é</span>?</h2>
+    <p class="step-sub">Vamos encontrar garotas perto de você.</p>
+
+    <button class="geo-btn" id="geoBtn" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a8 8 0 0 0-8 8c0 5.25 7 12 7 12s8-6.75 8-12a7 7 0 0 0-7-8z"/>
+        <circle cx="12" cy="10" r="3"/>
+      </svg>
+      <span id="geoBtnText">Usar minha localização</span>
+    </button>
+
+    <div class="geo-divider">ou digite</div>
+
+    <input
+      class="input"
+      id="city"
+      type="text"
+      placeholder="Cidade"
+      autocomplete="address-level2"
+      style="margin-bottom: 10px;"
+    >
+    <select class="select" id="state">
+      <option value="">Estado</option>
+      <option value="AC">Acre</option>
+      <option value="AL">Alagoas</option>
+      <option value="AP">Amapá</option>
+      <option value="AM">Amazonas</option>
+      <option value="BA">Bahia</option>
+      <option value="CE">Ceará</option>
+      <option value="DF">Distrito Federal</option>
+      <option value="ES">Espírito Santo</option>
+      <option value="GO">Goiás</option>
+      <option value="MA">Maranhão</option>
+      <option value="MT">Mato Grosso</option>
+      <option value="MS">Mato Grosso do Sul</option>
+      <option value="MG">Minas Gerais</option>
+      <option value="PA">Pará</option>
+      <option value="PB">Paraíba</option>
+      <option value="PR">Paraná</option>
+      <option value="PE">Pernambuco</option>
+      <option value="PI">Piauí</option>
+      <option value="RJ">Rio de Janeiro</option>
+      <option value="RN">Rio Grande do Norte</option>
+      <option value="RS">Rio Grande do Sul</option>
+      <option value="RO">Rondônia</option>
+      <option value="RR">Roraima</option>
+      <option value="SC">Santa Catarina</option>
+      <option value="SP">São Paulo</option>
+      <option value="SE">Sergipe</option>
+      <option value="TO">Tocantins</option>
+    </select>
+
+    <div class="footer-cta">
+      <button class="btn-primary" id="nextBtn2">Entrar no app</button>
+      <button class="skip" id="skip2">Pular por agora</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const TOTAL_STEPS = 2;
+let currentStep = 1;
+
+// Dados coletados no onboarding
+const data = {
+  nickname: '',
+  city: '',
+  state: '',
+};
+
+// ── Atualiza barra de progresso ──
+function showStep(n) {
+  document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+  const el = document.querySelector(`.step[data-step="${n}"]`);
+  if (el) el.classList.add('active');
+
+  document.getElementById('progressFill').style.width = `${(n / TOTAL_STEPS) * 100}%`;
+  document.getElementById('stepCounter').textContent = `${n} / ${TOTAL_STEPS}`;
+  document.getElementById('btnBack').disabled = n === 1;
+  currentStep = n;
+  window.scrollTo(0, 0);
+}
+
+document.getElementById('btnBack').addEventListener('click', () => {
+  if (currentStep > 1) showStep(currentStep - 1);
+});
+
+// ── Etapa 1: Apelido ──
+document.getElementById('nextBtn1').addEventListener('click', () => {
+  const v = document.getElementById('nickname').value.trim();
+  const errEl = document.getElementById('nicknameError');
+
+  if (!v) {
+    document.getElementById('nickname').classList.add('error');
+    errEl.textContent = 'Digite seu nome ou apelido';
+    return;
+  }
+  document.getElementById('nickname').classList.remove('error');
+  errEl.textContent = '';
+  data.nickname = v;
+  showStep(2);
+});
+
+// ── Etapa 2: Geolocalização ──
+const geoBtn     = document.getElementById('geoBtn');
+const geoBtnText = document.getElementById('geoBtnText');
+const cityInput  = document.getElementById('city');
+const stateSelect = document.getElementById('state');
+
+const STATE_MAP = {
+  'Acre':'AC','Alagoas':'AL','Amapá':'AP','Amazonas':'AM','Bahia':'BA',
+  'Ceará':'CE','Distrito Federal':'DF','Espírito Santo':'ES','Goiás':'GO',
+  'Maranhão':'MA','Mato Grosso':'MT','Mato Grosso do Sul':'MS','Minas Gerais':'MG',
+  'Pará':'PA','Paraíba':'PB','Paraná':'PR','Pernambuco':'PE','Piauí':'PI',
+  'Rio de Janeiro':'RJ','Rio Grande do Norte':'RN','Rio Grande do Sul':'RS',
+  'Rondônia':'RO','Roraima':'RR','Santa Catarina':'SC','São Paulo':'SP',
+  'Sergipe':'SE','Tocantins':'TO'
+};
+
+geoBtn.addEventListener('click', async () => {
+  if (!navigator.geolocation) {
+    geoBtnText.textContent = 'Dispositivo não suporta localização';
+    return;
+  }
+  geoBtn.classList.add('loading');
+  geoBtnText.textContent = 'Buscando...';
+  geoBtn.disabled = true;
+
+  navigator.geolocation.getCurrentPosition(
+    async (pos) => {
+      try {
+        const { latitude, longitude } = pos.coords;
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10&accept-language=pt-BR`
+        );
+        const info = await res.json();
+        const addr = info.address || {};
+        const city = addr.city || addr.town || addr.village || addr.municipality || addr.county || '';
+        const stateCode = STATE_MAP[addr.state || ''] || '';
+
+        if (city) cityInput.value = city;
+        if (stateCode) stateSelect.value = stateCode;
+
+        geoBtnText.textContent = city ? '✓ Localização detectada' : 'Não foi possível detectar. Digite manualmente.';
+        if (city) {
+          geoBtn.style.background = 'rgba(62,207,142,0.1)';
+          geoBtn.style.color = '#70c896';
+        }
+      } catch {
+        geoBtnText.textContent = 'Erro ao buscar. Digite manualmente.';
+      } finally {
+        geoBtn.classList.remove('loading');
+        geoBtn.disabled = false;
+      }
+    },
+    (err) => {
+      geoBtn.classList.remove('loading');
+      geoBtn.disabled = false;
+      geoBtnText.textContent = err.code === 1
+        ? 'Permissão negada. Digite manualmente.'
+        : 'Não foi possível detectar. Digite manualmente.';
+    },
+    { timeout: 10000, enableHighAccuracy: false }
+  );
+});
+
+// ── Etapa 2: Continuar ──
+document.getElementById('nextBtn2').addEventListener('click', () => {
+  data.city  = cityInput.value.trim();
+  data.state = stateSelect.value;
+  finalize();
+});
+
+document.getElementById('skip2').addEventListener('click', () => {
+  // Pula localização mas salva o apelido
+  finalize();
+});
+
+// ── Salva dados e vai pro app ──
+async function finalize() {
+  const btn = document.getElementById('nextBtn2');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Entrando...';
+
+  try {
+    const res = await fetch('/api/user/profile', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nickname: data.nickname,
+        city: data.city || undefined,
+        state: data.state || undefined,
+      }),
+    });
+    const out = await res.json();
+    if (!out.ok) {
+      alert(out.error || 'Erro ao salvar. Tente de novo.');
+      btn.disabled = false;
+      btn.innerHTML = 'Entrar no app';
+      return;
+    }
+    window.location.href = '/match';
+  } catch {
+    alert('Erro de conexão. Tente de novo.');
+    btn.disabled = false;
+    btn.innerHTML = 'Entrar no app';
+  }
+}
+</script>
+</body>
+</html>
